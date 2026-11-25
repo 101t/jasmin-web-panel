@@ -13,11 +13,11 @@ Manage users, connectors, routes and message logs from a clean web UI or a REST 
 [![Telegram](https://img.shields.io/badge/chat-telegram-26A5E4.svg)](https://t.me/jasminwebpanel)
 
 [**Documentation**](https://about.supernovasoft.com/jasmin-web-panel/) ·
-[**Video tutorial**](https://about.supernovasoft.com/jasmin-web-panel/video-tutorial/) ·
+[**Video tutorial**](https://youtu.be/Jxyh9y7AzcY) ·
 [**Quick start**](#-quick-start) ·
 [**Community**](https://t.me/jasminwebpanel)
 
-<a href="https://about.supernovasoft.com/jasmin-web-panel/video-tutorial/">
+<a href="https://youtu.be/Jxyh9y7AzcY">
   <img src="docs/assets/images/video-thumbnail.png" alt="Watch the complete installation video" width="720">
 </a>
 
