@@ -11,40 +11,46 @@
 .chart-card {
     height: 100%;
 }
-.grouping-buttons {
-    display: flex;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
-}
-.grouping-buttons .btn {
-    flex: 1;
+@media (max-width: 767px) {
+    .chart-container { height: 260px; }
 }
 </style>
 {% endblock extracss %}
 {% block content %}
+<div class="d-sm-flex align-items-center justify-content-between">
+    <h1 class="h3 text-gray-800">{% trans "Dashboard" %}</h1>
+</div>
 <div class="row">
-    <div class="col-lg-4 mb-4">
-        <div class="card bg-primary text-white shadow">
+    <div class="col-md-4 mb-4">
+        <div class="card shadow kpi h-100">
             <div class="card-body">
-                {% trans "Your IP Address" %}
-                <div class="text-white-50 small">{{ ip_address }}</div>
+                <span class="kpi-icon"><i class="fas fa-map-marker-alt"></i></span>
+                <div>
+                    <div class="kpi-label">{% trans "Your IP Address" %}</div>
+                    <div class="kpi-value">{{ ip_address }}</div>
+                </div>
             </div>
         </div>
     </div>
-    <div class="col-lg-4 mb-4">
-        <div class="card bg-success text-white shadow">
+    <div class="col-md-4 mb-4">
+        <div class="card shadow kpi h-100">
             <div class="card-body">
-                {% trans "Last Login" %}
-                <div class="text-white-50 small">{{ user.last_login|naturaltime }}</div>
+                <span class="kpi-icon is-success"><i class="fas fa-user-clock"></i></span>
+                <div>
+                    <div class="kpi-label">{% trans "Last Login" %}</div>
+                    <div class="kpi-value">{{ user.last_login|naturaltime }}</div>
+                </div>
             </div>
         </div>
     </div>
-    <div class="col-lg-4 mb-4">
-        <div class="card bg-secondary text-white shadow" id="binding_status">
+    <div class="col-md-4 mb-4">
+        <div class="card shadow kpi h-100" id="binding_status">
             <div class="card-body">
-                {% trans "Jasmin SMS Gateway" %}
-                <div class="text-white-50 small">
-                    {{ SETTINGS.TELNET_HOST }} - {{ SETTINGS.TELNET_PORT }} - <span id="binding_status_text"></span>
+                <span class="kpi-icon"><i class="fas fa-server"></i></span>
+                <div>
+                    <div class="kpi-label">{% trans "Jasmin SMS Gateway" %}</div>
+                    <div class="kpi-value"><span class="status-dot"></span><span id="binding_status_text">{% trans "Checking..." %}</span></div>
+                    <small class="text-muted">{{ SETTINGS.TELNET_HOST }}:{{ SETTINGS.TELNET_PORT }}</small>
                 </div>
             </div>
         </div>
@@ -52,16 +58,16 @@
 </div>
 
 <!-- Submit Log Analytics -->
-<div class="row mt-4">
+<div class="row">
     <div class="col-lg-8 mb-4">
         <div class="card shadow chart-card">
-            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
-                <h6 class="m-0 font-weight-bold text-primary">{% trans "Submit Log Timeline" %}</h6>
-                <div class="grouping-buttons">
-                    <button type="button" class="btn btn-sm btn-outline-primary active" data-grouping="daily">{% trans "Daily" %}</button>
-                    <button type="button" class="btn btn-sm btn-outline-primary" data-grouping="weekly">{% trans "Weekly" %}</button>
-                    <button type="button" class="btn btn-sm btn-outline-primary" data-grouping="monthly">{% trans "Monthly" %}</button>
-                    <button type="button" class="btn btn-sm btn-outline-primary" data-grouping="yearly">{% trans "Yearly" %}</button>
+            <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between">
+                <h6 class="my-1 mr-3 font-weight-bold text-primary">{% trans "Submit Log Timeline" %}</h6>
+                <div class="grouping-buttons segmented" role="group" aria-label="{% trans "Grouping" %}">
+                    <button type="button" class="btn btn-sm active" data-grouping="daily">{% trans "Daily" %}</button>
+                    <button type="button" class="btn btn-sm" data-grouping="weekly">{% trans "Weekly" %}</button>
+                    <button type="button" class="btn btn-sm" data-grouping="monthly">{% trans "Monthly" %}</button>
+                    <button type="button" class="btn btn-sm" data-grouping="yearly">{% trans "Yearly" %}</button>
                 </div>
             </div>
             <div class="card-body">

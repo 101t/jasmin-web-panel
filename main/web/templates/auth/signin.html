@@ -5,23 +5,24 @@
 {% block content %}
 <div class="p-5">
     <div class="text-center">
-        <h1 class="h4 text-gray-900 mb-4">{% trans 'Welcome Back!' %}</h1>
+        <h1 class="h4 text-gray-900 mb-1">{% trans 'Welcome Back!' %}</h1>
+        <p class="text-muted small mb-4">{% trans 'Sign in to manage your gateway' %}</p>
     </div>
     {% include "web/includes/message.html" %}
     <form class="user" action="{% url 'users:signin_view' %}{% if next %}?next={{next}}{% endif %}" method="POST">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ next }}">
         <div class="form-group">
-            <input type="text" name="username" class="form-control form-control-lg" placeholder="{% trans 'Username' %}">
+            <input type="text" name="username" class="form-control form-control-lg" placeholder="{% trans 'Username' %}" aria-label="{% trans 'Username' %}" autocomplete="username" autofocus required>
         </div>
         <div class="form-group">
-            <input type="password" name="password" class="form-control form-control-lg" placeholder="{% trans 'Password' %}">
+            <input type="password" name="password" class="form-control form-control-lg" placeholder="{% trans 'Password' %}" aria-label="{% trans 'Password' %}" autocomplete="current-password" required>
         </div>
         <div class="form-group">
             <input type="text" name="otp" class="form-control form-control-lg" inputmode="numeric" autocomplete="one-time-code"
                    maxlength="6" placeholder="{% trans 'Two-factor code (if enabled)' %}" aria-label="{% trans 'Two-factor code (if enabled)' %}">
         </div>
-        <button type="submit" class="btn btn-primary btn-block">{% trans 'Login' %}</button>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">{% trans 'Login' %}</button>
     </form>
     <hr>
     <div class="text-center"><a class="small" href="{% url 'users:reset_view' %}">{% trans 'Forgot Password?' %}</a></div>

@@ -13,10 +13,12 @@
 			    if (!data.status) {
 			        toastr.warning(data["message"]);
 			    }
-                $("#binding_status").removeClass("bg-secondary").addClass(data.status? 'bg-success' : 'bg-warning');
+                $("#binding_status").removeClass("is-up is-down").addClass(data.status ? 'is-up' : 'is-down');
                 $("#binding_status_text").text(data.message);
 			},
 			error: function(jqXHR, textStatus, errorThrown){
+				$("#binding_status").removeClass("is-up").addClass("is-down");
+				$("#binding_status_text").text(global_trans.requestFailed);
 				showAjaxError(jqXHR);
 			}
 		});
@@ -27,11 +29,24 @@
     var timelineChart = null;
     var donutChart = null;
     var currentGrouping = 'daily';
+    var lastTimeline = null;
+
+    // Colours come from theme.css tokens so charts follow light/dark mode.
+    function cssVar(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+    function applyChartTheme() {
+        Chart.defaults.color = cssVar('--muted');
+        Chart.defaults.borderColor = cssVar('--border');
+        Chart.defaults.font.family = cssVar('--font');
+    }
+    applyChartTheme();
     
     // Initialize Timeline Chart
     function initTimelineChart(labels, successData, failedData) {
         var ctx = document.getElementById('timelineChart');
         if (!ctx) return;
+        lastTimeline = [labels, successData, failedData];
         
         // Destroy existing chart if exists
         if (timelineChart) {
@@ -46,8 +61,8 @@
                     {
                         label: 'Success',
                         data: successData,
-                        borderColor: 'rgb(28, 200, 138)',
-                        backgroundColor: 'rgba(28, 200, 138, 0.1)',
+                        borderColor: cssVar('--chart-success'),
+                        backgroundColor: cssVar('--chart-success') + '1f',
                         borderWidth: 2,
                         tension: 0.4,
                         fill: true,
@@ -57,8 +72,8 @@
                     {
                         label: 'Failed',
                         data: failedData,
-                        borderColor: 'rgb(231, 74, 59)',
-                        backgroundColor: 'rgba(231, 74, 59, 0.1)',
+                        borderColor: cssVar('--chart-danger'),
+                        backgroundColor: cssVar('--chart-danger') + '1f',
                         borderWidth: 2,
                         tension: 0.4,
                         fill: true,
@@ -123,9 +138,9 @@
                 datasets: [{
                     data: [successCount, failedCount, unknownCount],
                     backgroundColor: [
-                        'rgb(28, 200, 138)',
-                        'rgb(231, 74, 59)',
-                        'rgb(133, 135, 150)'
+                        cssVar('--chart-success'),
+                        cssVar('--chart-danger'),
+                        cssVar('--chart-neutral')
                     ],
                     borderWidth: 0,
                     hoverOffset: 4
@@ -136,8 +151,7 @@
                 maintainAspectRatio: false,
                 plugins: {
                     legend: {
-                        display: true,
-                        position: 'bottom'
+                        display: false  // counts are listed under the chart
                     },
                     tooltip: {
                         callbacks: {
@@ -211,5 +225,15 @@
         // Load new data
         loadTimelineData(grouping);
     });
+
+    $(document).on('themechange', function() {
+        applyChartTheme();
+        if (lastTimeline) initTimelineChart.apply(null, lastTimeline);
+        if (typeof chartData !== 'undefined') {
+            initDonutChart(chartData.donut.success, chartData.donut.failed, chartData.donut.unknown);
+        }
+    });
+
+    $("li.nav-item.dashboard-menu").addClass("active");
     
 })(jQuery);
