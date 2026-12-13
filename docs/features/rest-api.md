@@ -42,7 +42,7 @@ Errors always have the same shape:
 `GET /api/health_check` needs no authentication; use it for load balancer and container health checks.
 
 ```json
-{"version": "3.2.0", "status": "ok"}
+{"version": "3.2.1", "status": "ok"}
 ```
 
 ## Groups

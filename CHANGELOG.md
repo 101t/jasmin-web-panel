@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.2.1 (2026-12-13)
+
 ### Upgrade notes
 - Run the migrations (two-factor key, API tokens, Viewer group, campaigns, config snapshots).
 - With `config.settings.pro`, the panel refuses to start while `SECRET_KEY` is a value published in this
