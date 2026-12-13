@@ -4,5 +4,62 @@
 {% block extracss %}{% endblock extracss %}
 {% block content %}
 <h1 class="h3 mb-2 text-gray-800">{% trans "Settings" %}</h1>
+{% include "web/includes/message.html" %}
+<div class="container">
+    <div class="card shadow mb-4 px-0">
+        <div class="card-header py-3"><h4 class="mb-0">{% trans "Two-factor sign-in" %}</h4></div>
+        <div class="card-body">
+            {% if request.user.totp_secret %}
+                <p><span class="badge badge-success">{% trans "On" %}</span>
+                   {% trans "Sign-in asks for a code from your authenticator app." %}</p>
+                <form method="post" class="form-inline">{% csrf_token %}
+                    <input type="hidden" name="action" value="totp_disable">
+                    <input type="text" name="otp" class="form-control mr-2" inputmode="numeric" autocomplete="one-time-code"
+                           maxlength="6" required placeholder="{% trans '6-digit code' %}" aria-label="{% trans '6-digit code' %}">
+                    <button type="submit" class="btn btn-outline-danger">{% trans "Turn off" %}</button>
+                </form>
+            {% elif totp_pending %}
+                <p>{% trans "Add this key to an authenticator app (Google Authenticator, Aegis, 1Password, ...), then enter the code it shows." %}</p>
+                <p><code style="font-size:1.1rem; letter-spacing:2px;">{{ totp_pending }}</code></p>
+                <p><small><a href="{{ totp_uri }}">{% trans "Open in an authenticator app on this device" %}</a></small></p>
+                <form method="post" class="form-inline">{% csrf_token %}
+                    <input type="hidden" name="action" value="totp_enable">
+                    <input type="text" name="otp" class="form-control mr-2" inputmode="numeric" autocomplete="one-time-code"
+                           maxlength="6" required placeholder="{% trans '6-digit code' %}" aria-label="{% trans '6-digit code' %}">
+                    <button type="submit" class="btn btn-primary">{% trans "Turn on" %}</button>
+                </form>
+            {% else %}
+                <p><span class="badge badge-secondary">{% trans "Off" %}</span>
+                   {% trans "Protect your account with a one-time code from an authenticator app." %}</p>
+                <form method="post">{% csrf_token %}
+                    <input type="hidden" name="action" value="totp_setup">
+                    <button type="submit" class="btn btn-primary">{% trans "Set up two-factor sign-in" %}</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if request.user.is_staff %}
+    <div class="card shadow mb-4 px-0">
+        <div class="card-header py-3"><h4 class="mb-0">{% trans "REST API token" %}</h4></div>
+        <div class="card-body">
+            <p>{% trans "Send it as" %} <code>Authorization: Token &lt;token&gt;</code> {% trans "instead of your password. Treat it like a password." %}</p>
+            {% if api_token %}
+                <p><code>{{ api_token.key }}</code> <small class="text-muted">{% trans "created" %} {{ api_token.created }}</small></p>
+            {% endif %}
+            <form method="post" class="d-inline">{% csrf_token %}
+                <input type="hidden" name="action" value="token_create">
+                <button type="submit" class="btn btn-primary">{% if api_token %}{% trans "Regenerate" %}{% else %}{% trans "Create token" %}{% endif %}</button>
+            </form>
+            {% if api_token %}
+            <form method="post" class="d-inline">{% csrf_token %}
+                <input type="hidden" name="action" value="token_revoke">
+                <button type="submit" class="btn btn-outline-danger">{% trans "Revoke" %}</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
 {% endblock content %}
 {% block extrajs %}{% endblock extrajs %}

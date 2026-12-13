@@ -47,7 +47,7 @@ run_gunicorn:
 	PYTHONPATH=. gunicorn -b 0.0.0.0:8000 config.wsgi:application
 
 run_celery:
-	PYTHONPATH=. celery -A config worker --max-tasks-per-child 1 -l info
+	PYTHONPATH=. celery -A config worker --beat -s /tmp/celerybeat-schedule --max-tasks-per-child 1 -l info
 
 run_docker: generate_dot_env
 	docker compose up -d

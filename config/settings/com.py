@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "django.contrib.sites",
 
     'rest_framework',
+    'rest_framework.authtoken',
 
     'main.api',
     'main.core',
@@ -53,6 +54,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     "django.contrib.sites.middleware.CurrentSiteMiddleware",
     'main.core.middleware.UserAgentMiddleware',
+    'main.core.middleware.security_headers',
     'main.users.middleware.LastUserActivityMiddleware',
 ]
 
@@ -168,6 +170,29 @@ CACHES = {
     }
 }
 
+# Directives that need no change to the templates (they still use inline scripts and CDN assets).
+CONTENT_SECURITY_POLICY = os.environ.get(
+    'CONTENT_SECURITY_POLICY', default="object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+
+# Alerts (connector down/back, SMS pumping): emails through the active Email Server, and/or a JSON
+# {"text": ...} POST (Slack, Mattermost, Rocket.Chat incoming webhooks).
+ALERT_EMAILS = env.list('ALERT_EMAILS', default=[])
+ALERT_WEBHOOK_URL = os.environ.get('ALERT_WEBHOOK_URL', default='')
+CONNECTOR_CHECK_SECONDS = int(os.environ.get('CONNECTOR_CHECK_SECONDS', default=60))
+# SMS pumping: a user or destination prefix sending PUMPING_SPIKE_FACTOR times its usual volume
+# (and at least PUMPING_MIN_MESSAGES) within PUMPING_WINDOW_MINUTES. Needs SUBMIT_LOG.
+PUMPING_WINDOW_MINUTES = int(os.environ.get('PUMPING_WINDOW_MINUTES', default=10))
+PUMPING_MIN_MESSAGES = int(os.environ.get('PUMPING_MIN_MESSAGES', default=100))
+PUMPING_SPIKE_FACTOR = float(os.environ.get('PUMPING_SPIKE_FACTOR', default=5))
+PUMPING_PREFIX_LENGTH = int(os.environ.get('PUMPING_PREFIX_LENGTH', default=6))
+PUMPING_AUTO_DISABLE = env.bool('PUMPING_AUTO_DISABLE', default=False)
+# Bearer token for /api/metrics (Prometheus); the endpoint is off while it is empty.
+METRICS_TOKEN = os.environ.get('METRICS_TOKEN', default='')
+
+# Failed sign-ins allowed per IP and username before the form is locked for LOGIN_LOCKOUT_SECONDS.
+LOGIN_MAX_ATTEMPTS = int(os.environ.get('LOGIN_MAX_ATTEMPTS', default=5))
+LOGIN_LOCKOUT_SECONDS = int(os.environ.get('LOGIN_LOCKOUT_SECONDS', default=900))
+
 DEFAULT_USER_AVATAR = STATIC_URL + "assets/img/user.png"
 DEFAULT_USER_FOLDER = "users"
 LAST_ACTIVITY_INTERVAL_SECS = 3600
@@ -176,10 +201,11 @@ LAST_ACTIVITY_INTERVAL_SECS = 3600
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework.authentication.SessionAuthentication',
+        'rest_framework.authentication.TokenAuthentication',
         'rest_framework.authentication.BasicAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
-        'rest_framework.permissions.IsAdminUser',
+        'main.api.permissions.IsStaffWriter',
     ),
     'DEFAULT_RENDERER_CLASSES': (
         'rest_framework.renderers.JSONRenderer',
@@ -194,15 +220,6 @@ REST_FRAMEWORK = {
         'user': os.environ.get('API_THROTTLE_USER', '120/minute'),
     },
     'EXCEPTION_HANDLER': 'main.api.exceptions.exception_handler',
-}
-
-SWAGGER_SETTINGS = {
-    'LOGIN_URL': 'rest_framework:login',
-    'LOGOUT_URL': 'rest_framework:logout',
-    'USE_SESSION_AUTH': True,
-    'DOC_EXPANSION': 'list',
-    'APIS_SORTER': 'alpha',
-    'SHOW_REQUEST_HEADERS': True,
 }
 
 HTTP_HOST = os.environ.get('HTTP_HOST', default='http://127.0.0.1')

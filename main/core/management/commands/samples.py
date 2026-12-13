@@ -15,7 +15,7 @@ class Command(BaseCommand):
                 server="mail.example.com",
                 port=587,
                 username="info@example.com",
-                password="123456",
+                password="123456",  # noqa: S106 - sample data
                 ssl=False,
                 active=False,
             )
@@ -28,7 +28,7 @@ class Command(BaseCommand):
             user1 = User.objects.create_superuser(
                 username="admin",
                 email="admin@example.com",
-                password="secret",
+                password="secret",  # noqa: S106 - sample data
                 first_name="Chris",
                 last_name="Daughtry",
             )

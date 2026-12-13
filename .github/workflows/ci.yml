@@ -34,7 +34,28 @@ jobs:
           uv pip install --system -r pyproject.toml --extra=dev
 
       - name: Run ruff
-        run: ruff check main/ config/ tests/ --select E,W,F --ignore E501
+        run: |
+          ruff check main/ config/ tests/ --select E,W,F --ignore E501
+          ruff check main/ config/ --select S --ignore E501
+
+  security:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Audit dependencies for known vulnerabilities
+        run: |
+          pip install --upgrade pip uv pip-audit
+          uv pip compile pyproject.toml --extra=prod -o /tmp/requirements.txt
+          pip-audit -r /tmp/requirements.txt
 
   test:
     name: Test (Python ${{ matrix.python-version }})

@@ -43,3 +43,12 @@ def test_https_only_redirects_pages_but_not_the_health_check():
         '    print(json.dumps([c.get("/account/login/").status_code, c.get("/api/health_check").status_code]))',
         DJANGO_SETTINGS_MODULE='config.settings.pro', HTTPS_ONLY='True', ALLOWED_HOSTS='testserver')
     assert statuses == [301, 200]
+
+
+def test_production_refuses_the_public_sample_secret_key():
+    environment = dict(os.environ, DJANGO_SETTINGS_MODULE='config.settings.pro', SECRET_KEY='change-me',
+                       PRODB_URL='sqlite:///:memory:')
+    result = subprocess.run([sys.executable, '-c', 'import django; django.setup()'], cwd=ROOT, env=environment,
+                            capture_output=True, text=True, timeout=60)
+    assert result.returncode != 0
+    assert 'ImproperlyConfigured' in result.stderr

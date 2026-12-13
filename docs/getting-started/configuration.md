@@ -18,7 +18,7 @@ Boolean values accept `True`/`False` (also `1`/`0`, `yes`/`no`).
 | `ALLOWED_HOSTS` | Comma-separated list of hostnames the panel answers to | `*` |
 | `CSRF_TRUSTED_ORIGINS` | Comma-separated origins allowed to submit forms, e.g. `https://sms.example.com`; needed behind a reverse proxy on another host or port | empty |
 | `HTTPS_ONLY` | Serve over HTTPS only: secure cookies, HTTP → HTTPS redirect, trusts `X-Forwarded-Proto` from your proxy | `False` |
-| `SECURE_HSTS_SECONDS` | HSTS max-age when `HTTPS_ONLY` is on (read the Django docs before enabling) | `0` |
+| `SECURE_HSTS_SECONDS` | HSTS max-age when `HTTPS_ONLY` is on; raise it (e.g. `31536000`) once HTTPS is known to work | `3600` |
 | `TIME_ZONE` | Server timezone | `UTC` |
 | `LANGUAGE_CODE` | Default language code (`en`, `tr`) | `en` |
 | `ADMIN_URL` | Path of the Django admin | `admin/` |
@@ -72,6 +72,32 @@ with their own credentials; otherwise these defaults are used.
 | `HTTP_USERNAME` / `HTTP_PASSWORD` | Default HTTP API credentials | `jasmin_user` / `jasmin_pass` |
 | `SMPP_HOST` / `SMPP_PORT` | Jasmin SMPP server | `127.0.0.1` / `2775` |
 | `SMPP_SYSTEM_ID` / `SMPP_PASSWORD` | Default SMPP credentials | `jasmin_user` / `jasmin_pass` |
+
+## Security
+
+See [Security](../features/security.md).
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `LOGIN_MAX_ATTEMPTS` | Failed sign-ins per IP and username before the sign-in is locked | `5` |
+| `LOGIN_LOCKOUT_SECONDS` | How long the lock lasts | `900` |
+| `CONTENT_SECURITY_POLICY` | `Content-Security-Policy` header value; empty removes the header | `object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'` |
+
+## Monitoring & Alerts
+
+See [Monitoring & Alerts](../features/monitoring.md). These need the Celery worker started with `--beat`.
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `ALERT_EMAILS` | Comma-separated addresses that receive alerts (through the active Email Server) | empty |
+| `ALERT_WEBHOOK_URL` | URL receiving alerts as a JSON `POST` (`text`, `subject`), e.g. a Slack incoming webhook | empty |
+| `CONNECTOR_CHECK_SECONDS` | How often SMPP connectors are checked | `60` |
+| `PUMPING_WINDOW_MINUTES` | Window compared with the usual traffic | `10` |
+| `PUMPING_MIN_MESSAGES` | Messages in the window below which nothing is reported | `100` |
+| `PUMPING_SPIKE_FACTOR` | How many times the usual volume counts as a spike | `5` |
+| `PUMPING_PREFIX_LENGTH` | Characters of the destination number grouped as a prefix | `6` |
+| `PUMPING_AUTO_DISABLE` | Disable a Jasmin user whose traffic spikes | `False` |
+| `METRICS_TOKEN` | Bearer token for `/api/metrics`; the endpoint is off while empty | empty |
 
 ## REST API
 

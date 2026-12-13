@@ -94,7 +94,7 @@ class TelnetConnection(object):
         "Make sure telnet connection is closed when unleashing response back to client"
         try:
             self.close()
-        except Exception:  # never raise from a finalizer
+        except Exception:  # noqa: S110 - never raise from a finalizer
             pass
 
     @staticmethod

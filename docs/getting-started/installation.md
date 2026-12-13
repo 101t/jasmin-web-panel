@@ -150,7 +150,7 @@ The panel uses Celery for background processing. You need to run a worker:
 ```bash
 make run_celery
 # OR
-celery -A config worker --max-tasks-per-child 1 -l info
+celery -A config worker --beat -s /tmp/celerybeat-schedule --max-tasks-per-child 1 -l info
 ```
 
 ## Running with Docker (Development)

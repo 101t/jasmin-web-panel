@@ -12,6 +12,15 @@ from rest_framework.exceptions import APIException
 
 logger = logging.getLogger(__name__)
 
+# Staff in this group can open every page and list gateway objects, but not change anything.
+VIEWER_GROUP = 'Viewer'
+# Manage-endpoint actions ("s") that only read.
+READ_ACTIONS = ('list', 'list_summary', 'list_users', 'get', 'simulate')
+
+
+def is_read_only(user):
+    return not user.is_superuser and user.groups.filter(name=VIEWER_GROUP).exists()
+
 
 def table_rows(output):
     """Return the data rows of a jcli ``-l`` listing.
@@ -109,6 +118,8 @@ def _ajax_only(methods):
                     'message': _('You do not have permission to manage gateway resources.'),
                     'status': 403,
                 }, status=403)
+            if request.method == 'POST' and request.POST.get('s') not in READ_ACTIONS and is_read_only(request.user):
+                return JsonResponse({'message': _('Your account has read-only access.'), 'status': 403}, status=403)
             return json_errors(view_func)(request, *args, **kwargs)
         return _wrapped_view
     return decorator

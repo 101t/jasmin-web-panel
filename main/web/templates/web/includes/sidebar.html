@@ -48,6 +48,17 @@
         <a class="nav-link" href="{% url 'web:send_message_view' %}"><i class="fas fa-fw fa-envelope"></i><span>{% trans 'Send SMS' %}</span></a>
     </li>
 
+    {% if perms.core.view_campaign %}
+    <li class="nav-item campaigns-menu">
+        <a class="nav-link" href="{% url 'admin:core_campaign_changelist' %}"><i class="fas fa-fw fa-bullhorn"></i><span>{% trans 'Campaigns' %}</span></a>
+    </li>
+    {% endif %}
+    {% if perms.core.view_configsnapshot %}
+    <li class="nav-item snapshots-menu">
+        <a class="nav-link" href="{% url 'admin:core_configsnapshot_changelist' %}"><i class="fas fa-fw fa-history"></i><span>{% trans 'Config Snapshots' %}</span></a>
+    </li>
+    {% endif %}
+
     {% if SETTINGS.SUBMIT_LOG %}
     <li class="nav-item submit_logs-menu">
         <a class="nav-link" href="{% url 'web:submit_logs_view' %}"><i class="fas fa-fw fa-clipboard-list"></i><span>{% trans 'Submit Logs' %}</span></a>

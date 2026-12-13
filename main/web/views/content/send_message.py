@@ -8,12 +8,15 @@ from main.web.helpers import send_smpp, send_http
 from main.core.utils import display_form_validations
 from main.core.smpp import Users
 from main.core.models import UsersModel
-from main.core.tools import require_post_ajax, staff_required
+from main.core.tools import is_read_only, require_post_ajax, staff_required
+from django.core.exceptions import PermissionDenied
 
 
 @staff_required
 def send_message_view(request):
     form = SendMessageForm()
+    if request.method == 'POST' and is_read_only(request.user):
+        raise PermissionDenied('Your account has read-only access.')
     if request.method == 'POST':
         send_type = request.POST.get('send_type')
         user_uid = request.POST.get('user_uid', '').strip()

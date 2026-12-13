@@ -1,5 +1,40 @@
 # Change history
 
+## Unreleased
+
+### Upgrade notes
+- Run the migrations (two-factor key, API tokens, Viewer group, campaigns, config snapshots).
+- With `config.settings.pro`, the panel refuses to start while `SECRET_KEY` is a value published in this
+  repository (`change-me` from `sample.env` or the code default). Set a long random key in `.env`.
+- The Celery worker now also runs the scheduler (`--beat`) in the Docker image, the systemd unit and `make run_celery`.
+  If you start the worker yourself, add `--beat -s /tmp/celerybeat-schedule`, on one worker only.
+- With `HTTPS_ONLY=True`, HSTS is now sent for one hour by default (`SECURE_HSTS_SECONDS`).
+
+### Added
+- Route simulator on the MT Router page: which route and connector would carry a message.
+- Config snapshots: save the gateway configuration as a Jasmin profile, compare snapshots with the live
+  configuration, and restore one (the live configuration is saved first).
+- Campaigns: one message to a list of numbers, now or at a set time, with progress and cancel.
+- Alerts by email and/or webhook when a started SMPP connector loses its bind and when it is back.
+- SMS pumping detection: alerts on traffic spikes per user and per destination prefix, optionally disabling the user.
+- Prometheus endpoint `/api/metrics`, enabled by `METRICS_TOKEN`.
+
+### Security
+- Two-factor sign-in with authenticator apps (TOTP), set up from the Settings page.
+- Sign-in is locked for 15 minutes after 5 failed attempts from the same IP for the same username
+  (`LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCKOUT_SECONDS`).
+- Read-only **Viewer** role: staff in this group can see everything and change nothing, in the panel and the API.
+- Personal REST API tokens (`Authorization: Token ...`), created and revoked from the Settings page.
+- REST API changes are recorded in the activity log, like changes made in the panel.
+- `Content-Security-Policy` header (`CONTENT_SECURITY_POLICY`).
+- Startup warnings for Jasmin's default telnet, HTTP or SMPP passwords and for `ALLOWED_HOSTS=*`.
+- User PINs (part of email verification and password reset tokens) come from a cryptographic random source.
+- CI audits dependencies with `pip-audit` and checks the code with ruff's security rules.
+- Pillow 13.0 (fixes 42 known vulnerabilities in Pillow 12.x).
+
+### Removed
+- `SWAGGER_SETTINGS`, left over from a Swagger package the panel no longer uses.
+
 ## 3.2.0 (2026-11-20)
 
 Native `.deb` and `.rpm` packages (amd64 and arm64) are attached to the GitHub release, and

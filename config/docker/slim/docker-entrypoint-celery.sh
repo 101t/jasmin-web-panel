@@ -10,4 +10,4 @@ cd "$APP_DIR"
 
 source "$APP_DIR"/env/bin/activate
 
-"$APP_DIR"/env/bin/celery --app config worker --max-tasks-per-child 1 -l "$CELERY_LOG_LEVEL"
+"$APP_DIR"/env/bin/celery --app config worker --beat -s /tmp/celerybeat-schedule --max-tasks-per-child 1 -l "$CELERY_LOG_LEVEL"

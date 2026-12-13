@@ -88,7 +88,7 @@ def send_smpp(
             try:
                 client.unbind()
                 client.disconnect()
-            except Exception:
+            except Exception:  # noqa: S110 - the message was already sent or failed; cleanup errors don't matter
                 pass
 
 

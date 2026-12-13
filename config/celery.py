@@ -25,6 +25,16 @@ app.conf.broker_connection_max_retries = 0
 app.conf.broker_connection_retry_on_startup = True
 app.autodiscover_tasks(lambda: settings.INSTALLED_APPS, related_name='tasks')
 
+# Run by the worker started with --beat (one worker only, or jobs run once per worker).
+app.conf.beat_schedule = {
+    'dispatch-due-campaigns': {'task': 'main.core.tasks.campaigns.dispatch_due_campaigns', 'schedule': 60},
+    'check-connectors': {'task': 'main.core.tasks.monitoring.check_connectors',
+                         'schedule': settings.CONNECTOR_CHECK_SECONDS},
+}
+if settings.SUBMIT_LOG:
+    app.conf.beat_schedule['detect-sms-pumping'] = {
+        'task': 'main.core.tasks.monitoring.detect_sms_pumping', 'schedule': 300}
+
 # Close database connections after each task to prevent leaks
 from django.db import connection
 from celery.signals import task_postrun, task_prerun
