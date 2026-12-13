@@ -1,6 +1,5 @@
 from django import forms
 from django.contrib import admin, messages
-from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
@@ -17,7 +16,7 @@ class TakeSnapshotForm(forms.ModelForm):
         from main.core.smpp.snapshot import Snapshots
         cleaned = super().clean()
         if self.instance.pk is None:
-            self.instance.name = timezone.now().strftime('snap%Y%m%d%H%M%S')
+            self.instance.name = ConfigSnapshot.new_name()
             try:
                 with Snapshots() as snapshots:
                     self.instance.data = ConfigSnapshot.dumps(snapshots.capture())
@@ -75,7 +74,7 @@ class ConfigSnapshotAdmin(admin.ModelAdmin):
         try:
             with Snapshots() as snapshots:
                 # Keep what is live now, so the restore itself can be undone.
-                backup = ConfigSnapshot(name=timezone.now().strftime('snap%Y%m%d%H%M%S'), created_by=request.user,
+                backup = ConfigSnapshot(name=ConfigSnapshot.new_name(), created_by=request.user,
                                         note='Before restoring %s' % snapshot.name)
                 backup.data = ConfigSnapshot.dumps(snapshots.capture())
                 snapshots.save_profile(backup.name)

@@ -27,7 +27,7 @@ test:
 # Runs the jcli tests against a disposable Jasmin gateway in Docker.
 test_integration:
 	docker compose -f tests/integration/docker-compose.yml up -d --wait
-	JASMIN_INTEGRATION=1 TELNET_PORT=18990 PYTHONPATH=. python -m pytest tests/integration -v; \
+	JASMIN_INTEGRATION=1 TELNET_PORT=18990 JASMIN_HTTP_PORT=11401 PYTHONPATH=. python -m pytest tests/integration -v; \
 	status=$$?; docker compose -f tests/integration/docker-compose.yml down -v; exit $$status
 
 docs:

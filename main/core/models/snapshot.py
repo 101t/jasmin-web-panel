@@ -3,6 +3,7 @@ import json
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from .timestamped import TimeStampedModel
@@ -27,6 +28,11 @@ class ConfigSnapshot(TimeStampedModel):
 
     def __str__(self):
         return self.name
+
+    @staticmethod
+    def new_name():
+        # Microseconds: two snapshots in one second must not share (and overwrite) a Jasmin profile.
+        return timezone.now().strftime('snap%Y%m%d%H%M%S%f')
 
     @staticmethod
     def dumps(listings):

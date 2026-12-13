@@ -86,12 +86,17 @@ class UserAgentMiddleware(MiddlewareMixin):
 
     def clean_params(self, params):
         """Clean sensitive parameters before logging."""
-        cleaned = dict(params)
         sensitive_keys = ['password', 'passwd', 'pwd', 'secret', 'token', 'api_key', 'apikey']
-        for key in list(cleaned.keys()):
-            if any(sensitive in key.lower() for sensitive in sensitive_keys):
-                cleaned[key] = '***REDACTED***'
-        return cleaned
+
+        def clean(value):
+            # API bodies nest: {"user": {"password": ...}} or [{"password": ...}].
+            if isinstance(value, dict):
+                return {k: '***REDACTED***' if any(s in str(k).lower() for s in sensitive_keys) else clean(v)
+                        for k, v in value.items()}
+            if isinstance(value, list):
+                return [clean(v) for v in value]
+            return value
+        return clean(dict(params))
 
     def _create_activity_log_safe(self, log_data):
         """Thread-safe activity log creation with proper DB connection handling."""
