@@ -17,6 +17,8 @@ from main.core.notify import send_mail_reset_email
 from main.core.utils import display_form_validations, is_json, get_query, paginate
 from main.users.forms import ChangePhotoForm, ChangePasswordForm, ProfileForm
 from main.users.models import User
+from main.users import totp
+from rest_framework.authtoken.models import Token
 
 
 @login_required
@@ -123,7 +125,42 @@ def profile_view(request):
 
 @login_required
 def settings_view(request):
-    return render(request, "auth/settings.html")
+    """Two-factor sign-in and the REST API token of the signed-in user."""
+    user = request.user
+    action = request.POST.get("action")
+    if action == "totp_setup":
+        request.session["totp_pending"] = totp.new_secret()
+    elif action == "totp_enable":
+        secret = request.session.get("totp_pending")
+        if secret and totp.verify(secret, request.POST.get("otp")) is not None:
+            user.totp_secret = secret
+            user.save(update_fields=["totp_secret"])
+            del request.session["totp_pending"]
+            messages.success(request, _("Two-factor sign-in is on."))
+        else:
+            messages.error(request, _("The code did not match, scan the key again and retry."))
+    elif action == "totp_disable":
+        if totp.verify(user.totp_secret, request.POST.get("otp")) is not None:
+            user.totp_secret = ""
+            user.save(update_fields=["totp_secret"])
+            messages.success(request, _("Two-factor sign-in is off."))
+        else:
+            messages.error(request, _("The code did not match."))
+    elif action == "token_create" and user.is_staff:
+        Token.objects.filter(user=user).delete()
+        Token.objects.create(user=user)
+        messages.success(request, _("New API token created; the previous one no longer works."))
+    elif action == "token_revoke":
+        Token.objects.filter(user=user).delete()
+        messages.success(request, _("API token revoked."))
+    if action:
+        return redirect(reverse("users:settings_view"))
+    pending = request.session.get("totp_pending")
+    return render(request, "auth/settings.html", dict(
+        totp_pending=pending,
+        totp_uri=pending and totp.provisioning_uri(pending, user.username, settings.SITE_TITLE),
+        api_token=Token.objects.filter(user=user).first(),
+    ))
 
 
 @login_required

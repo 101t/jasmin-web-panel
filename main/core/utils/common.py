@@ -1,4 +1,4 @@
-import random
+import secrets
 import re
 import string
 import socket
@@ -118,7 +118,7 @@ def password_generator(size=8, chars=string.ascii_letters + string.digits):
     Credit: Ignacio Vasquez-Abrams
     Source: http://stackoverflow.com/a/2257449
     """
-    return ''.join(random.choice(chars) for i in range(size))
+    return ''.join(secrets.choice(chars) for i in range(size))
 
 
 def is_online(host: str, port: int) -> Tuple[bool, str]:

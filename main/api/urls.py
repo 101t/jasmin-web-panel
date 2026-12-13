@@ -52,5 +52,6 @@ urlpatterns = format_suffix_patterns([
         path('', view=views.mtrouter_list, name='mtrouter_list'),
     ])),
     # Health Check
-    path('health_check', view=views.health_check, name="health_check")
+    path('health_check', view=views.health_check, name="health_check"),
+    path('metrics', view=views.metrics, name="metrics"),
 ])

@@ -1,4 +1,5 @@
 from .root import api_root
+from .metrics import metrics
 from .groups import (
     groups_list,
     groups_detail,
@@ -63,4 +64,5 @@ __all__ = [
     'mtrouter_detail',
     'mtrouter_flush',
     'health_check',
+    'metrics',
 ]

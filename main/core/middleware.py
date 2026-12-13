@@ -3,6 +3,7 @@ import hashlib
 import json
 import logging
 
+from django.conf import settings
 from django.utils.deprecation import MiddlewareMixin
 from django.core.cache import cache
 from django.db import transaction, connection
@@ -20,10 +21,23 @@ class UserAgentMiddleware(MiddlewareMixin):
         self.get_response = get_response
 
     def __call__(self, request):
-        # Check if we need to process the request (check the path or other conditions)
-        if self.should_process_request(request):
+        api_write = self.is_api_write(request)
+        if api_write:
+            try:
+                request.body  # read now: the view consumes the stream, the cached body stays readable
+            except Exception:
+                api_write = False
+        if not api_write and self.should_process_request(request):
             self.process_request(request)
-        return self.get_response(request)
+        response = self.get_response(request)
+        # API clients sign in per request (token/basic): request.user is only known after the view.
+        if api_write and request.user.is_authenticated:
+            self.process_request(request)
+        return response
+
+    @staticmethod
+    def is_api_write(request):
+        return request.path.startswith('/api/') and request.method in ('POST', 'PUT', 'PATCH', 'DELETE')
 
     def should_process_request(self, request):
         # Add logic to decide if the request should be processed
@@ -47,11 +61,22 @@ class UserAgentMiddleware(MiddlewareMixin):
 
     def _enqueue_activity_log_creation(self, request, user_agent):
         # Extract data from request before threading to avoid context issues
+        if self.is_api_write(request):
+            service = 'api'
+            try:
+                params = json.loads(request.body or b'{}')
+            except ValueError:
+                params = request.POST
+            if not isinstance(params, dict):
+                params = {'data': params}
+        else:
+            service = request.POST.get("s", "unknown")
+            params = request.POST or request.GET or {}
         log_data = {
             'user_id': request.user.id,
-            'service': request.POST.get("s", "unknown"),
+            'service': service,
             'method': request.method,
-            'params': self.clean_params(request.POST or request.GET or {}),
+            'params': self.clean_params(params),
             'path': request.path,
             'ip': get_client_ip(request),
             'user_agent': user_agent,
@@ -61,12 +86,17 @@ class UserAgentMiddleware(MiddlewareMixin):
 
     def clean_params(self, params):
         """Clean sensitive parameters before logging."""
-        cleaned = dict(params)
         sensitive_keys = ['password', 'passwd', 'pwd', 'secret', 'token', 'api_key', 'apikey']
-        for key in list(cleaned.keys()):
-            if any(sensitive in key.lower() for sensitive in sensitive_keys):
-                cleaned[key] = '***REDACTED***'
-        return cleaned
+
+        def clean(value):
+            # API bodies nest: {"user": {"password": ...}} or [{"password": ...}].
+            if isinstance(value, dict):
+                return {k: '***REDACTED***' if any(s in str(k).lower() for s in sensitive_keys) else clean(v)
+                        for k, v in value.items()}
+            if isinstance(value, list):
+                return [clean(v) for v in value]
+            return value
+        return clean(dict(params))
 
     def _create_activity_log_safe(self, log_data):
         """Thread-safe activity log creation with proper DB connection handling."""
@@ -94,3 +124,13 @@ class UserAgentMiddleware(MiddlewareMixin):
             user_agent=json.dumps(log_data['user_agent'].__dict__ or {}, cls=LazyEncoder),
         )
         activity_log.save()
+
+
+def security_headers(get_response):
+    """Add the Content-Security-Policy header (CONTENT_SECURITY_POLICY; empty disables it)."""
+    def middleware(request):
+        response = get_response(request)
+        if settings.CONTENT_SECURITY_POLICY:
+            response.headers.setdefault('Content-Security-Policy', settings.CONTENT_SECURITY_POLICY)
+        return response
+    return middleware

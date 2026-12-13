@@ -44,6 +44,29 @@
     };
     collectionlist_check();
 
+    $("#simulate_form").on("submit", function(e){
+        e.preventDefault();
+        $.ajax({
+            url: $(this).attr("action"), type: "POST", data: $(this).serialize(), dataType: "json",
+            success: function(data){
+                var unknown = $.grep(data.steps, function(st){ return st.verdict === "unknown"; });
+                var html = data.route
+                    ? '<div class="alert alert-success mb-2">' + escapeHtml(main_trans.routeTaken) + ': <strong>#' +
+                      escapeHtml(data.route.order) + ' ' + escapeHtml(data.route.type) + '</strong> ' + chips(data.route.connectors, 'badge-primary') + '</div>'
+                    : '<div class="alert alert-danger mb-2">' + escapeHtml(main_trans.noRoute) + '</div>';
+                if (unknown.length) html += '<div class="alert alert-warning mb-2">' + escapeHtml(main_trans.unknownBefore) + '</div>';
+                html += '<ul class="list-unstyled small mb-0">' + $.map(data.steps, function(st){
+                    var css = st.verdict === "match" ? "text-success" : st.verdict === "unknown" ? "text-warning" : "text-muted";
+                    return '<li class="' + css + '">#' + escapeHtml(st.order) + ' ' + escapeHtml(st.type) + ' — ' + escapeHtml(st.verdict) +
+                        (st.failed.length ? ' (' + escapeHtml(st.failed.join(', ')) + ')' : '') +
+                        (st.unknown.length ? ' (' + escapeHtml(st.unknown.join(', ')) + ')' : '') + '</li>';
+                }).join('') + '</ul>';
+                $("#simulate_result").html(html);
+            },
+            error: showAjaxError
+        });
+    });
+
     var loadOptions = function(url, key, select, toOption, emptyLabel){
         $.ajax({
             url: url,

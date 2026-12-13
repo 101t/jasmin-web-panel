@@ -35,6 +35,25 @@
         </div>
     </div>
 </div>
+<div class="card shadow mb-4">
+    <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">{% trans "Route simulator" %}</h6></div>
+    <div class="card-body">
+        <p><small class="text-muted">{% trans "Which MT route would carry this message? Nothing is sent. Date, time and EvalPy filters cannot be judged here and are reported as unknown." %}</small></p>
+        <form id="simulate_form" action="{% url 'web:mtrouter_view_manage' %}" method="post">{% csrf_token %}
+            <input type="hidden" name="s" value="simulate">
+            <div class="form-row">
+                <div class="col-md-2 mb-2"><input name="uid" class="form-control form-control-sm" placeholder="{% trans 'User (uid)' %}" aria-label="{% trans 'User (uid)' %}"></div>
+                <div class="col-md-2 mb-2"><input name="gid" class="form-control form-control-sm" placeholder="{% trans 'Group (gid, optional)' %}" aria-label="{% trans 'Group (gid, optional)' %}"></div>
+                <div class="col-md-2 mb-2"><input name="source_addr" class="form-control form-control-sm" placeholder="{% trans 'From' %}" aria-label="{% trans 'From' %}"></div>
+                <div class="col-md-2 mb-2"><input name="destination_addr" class="form-control form-control-sm" required placeholder="{% trans 'To' %}" aria-label="{% trans 'To' %}"></div>
+                <div class="col-md-2 mb-2"><input name="tags" class="form-control form-control-sm" placeholder="{% trans 'Tags (comma separated)' %}" aria-label="{% trans 'Tags (comma separated)' %}"></div>
+                <div class="col-md-2 mb-2"><button type="submit" class="btn btn-primary btn-sm btn-block">{% trans "Simulate" %}</button></div>
+            </div>
+            <input name="short_message" class="form-control form-control-sm mb-2" placeholder="{% trans 'Message text' %}" aria-label="{% trans 'Message text' %}">
+        </form>
+        <div id="simulate_result" aria-live="polite"></div>
+    </div>
+</div>
 <div class="modal fade" id="collection_modal" tabindex="-1" role="dialog" aria-labelledby="collection_modalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
@@ -111,7 +130,7 @@
 <script>
 var main_trans = Object.assign({}, global_trans, {url2smppccm: "{% url 'web:smppccm_view_manage' %}",
     url2httpccm: "{% url 'web:httpccm_view_manage' %}",
-    url2filters: "{% url 'web:filters_view_manage' %}", oneConnector: "{% trans 'Select exactly one connector.' %}", manyConnectors: "{% trans 'Select at least two connectors (Ctrl/Cmd-click to select several).' %}", noConnectors: "{% trans 'No connector defined yet' %}", noFilters: "{% trans 'No compatible filter defined yet' %}"});
+    url2filters: "{% url 'web:filters_view_manage' %}", oneConnector: "{% trans 'Select exactly one connector.' %}", manyConnectors: "{% trans 'Select at least two connectors (Ctrl/Cmd-click to select several).' %}", noConnectors: "{% trans 'No connector defined yet' %}", noFilters: "{% trans 'No compatible filter defined yet' %}", routeTaken: "{% trans 'Route taken' %}", noRoute: "{% trans 'No route matches: Jasmin would reject this message.' %}", unknownBefore: "{% trans 'Routes above it with filters that could not be judged may take the message first.' %}"});
 </script>
 <script src="{% static 'web/content/mtrouter.js' %}"></script>
 {% endblock extrajs %}

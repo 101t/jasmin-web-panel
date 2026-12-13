@@ -86,6 +86,19 @@ class TestAuthSecurity:
         assert response.status_code == 302
         assert response['Location'] == '/users/'
 
+    def test_signin_locks_out_after_repeated_failures(self, client, staff_user, settings):
+        from django.core.cache import cache
+        cache.clear()
+        settings.LOGIN_MAX_ATTEMPTS = 3
+        url = reverse('users:signin_view')
+        for _ in range(3):
+            assert client.post(url, {'username': staff_user.username, 'password': 'wrong-pass'}).status_code == 200
+        # Locked: even the right password is refused until the lockout expires.
+        locked = client.post(url, {'username': staff_user.username, 'password': 'StrongPassword123!'})
+        assert locked.status_code == 429
+        cache.clear()
+        assert client.post(url, {'username': staff_user.username, 'password': 'StrongPassword123!'}).status_code == 302
+
     def test_logout_rejects_get_and_accepts_post(self, client, staff_user):
         client.force_login(staff_user)
         assert client.get(reverse('users:logout_view')).status_code == 405

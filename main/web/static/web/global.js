@@ -12,6 +12,14 @@
         $(this).val($(this).val().replace(/[^0-9]/g, ''));
     });
 
+    // Light/dark toggle (initial theme is set in web/includes/theme_init.html)
+    $(document).on("click", "#themeToggle", function() {
+        var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('theme', next); } catch (e) {}
+        $(document).trigger('themechange', next);
+    });
+
     // Toastr configuration. Messages often quote jcli output, so never render them as HTML.
     if (typeof toastr !== 'undefined') {
         toastr.options.positionClass = 'toast-bottom-right';

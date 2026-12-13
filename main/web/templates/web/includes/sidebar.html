@@ -1,25 +1,26 @@
-{% load i18n %}
+{% load static i18n %}
 <ul class="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion" id="accordionSidebar">
 
     <!-- Sidebar - Brand -->
-    <a class="sidebar-brand d-flex align-items-center justify-content-center" href="{% url 'web:dashboard_view' %}">
-        <!--<div class="sidebar-brand-icon">
-            <i class="fas fa-user-cog"></i>
-        </div>-->
+    <a class="sidebar-brand d-flex align-items-center justify-content-center" href="{% url 'web:dashboard_view' %}" aria-label="{% trans 'Jasmin Panel' %} - {% trans 'Dashboard' %}">
+        <div class="sidebar-brand-icon"><img src="{% static 'assets/img/jasmin.svg' %}" alt="" width="36" height="36"></div>
         <div class="sidebar-brand-text mx-2">{% trans 'Jasmin Panel' %} <sup>{{ VERSION }}</sup></div>
     </a>
 
     <!-- Divider -->
-    <hr class="sidebar-divider my-0">
+    <li class="nav-item dashboard-menu">
+        <a class="nav-link" href="{% url 'web:dashboard_view' %}"><i class="fas fa-fw fa-chart-pie"></i><span>{% trans 'Dashboard' %}</span></a>
+    </li>
+
+    <div class="sidebar-heading">{% trans 'Connectors' %}</div>
     <li class="nav-item smppccm-menu">
-        <a class="nav-link" href="{% url 'web:smppccm_view' %}"><i class="fas fa-fw fa-atom"></i><span>{% trans 'SMPPCCM' %}</span></a>
+        <a class="nav-link" href="{% url 'web:smppccm_view' %}"><i class="fas fa-fw fa-network-wired"></i><span>{% trans 'SMPPCCM' %}</span></a>
     </li>
     <li class="nav-item httpccm-menu">
-        <a class="nav-link" href="{% url 'web:httpccm_view' %}"><i class="fas fa-fw fa-atom"></i><span>{% trans 'HTTPCCM' %}</span></a>
+        <a class="nav-link" href="{% url 'web:httpccm_view' %}"><i class="fas fa-fw fa-globe"></i><span>{% trans 'HTTPCCM' %}</span></a>
     </li>
 
-    <hr class="sidebar-divider">
-
+    <div class="sidebar-heading">{% trans 'Accounts' %}</div>
     <li class="nav-item users-menu">
         <a class="nav-link" href="{% url 'web:users_view' %}"><i class="fas fa-fw fa-user"></i><span>{% trans 'Users' %}</span></a>
     </li>
@@ -28,8 +29,7 @@
         <a class="nav-link" href="{% url 'web:groups_view' %}"><i class="fas fa-fw fa-users"></i><span>{% trans 'Groups' %}</span></a>
     </li>
 
-    <hr class="sidebar-divider d-none d-md-block">
-
+    <div class="sidebar-heading">{% trans 'Routing' %}</div>
     <li class="nav-item filters-menu">
         <a class="nav-link" href="{% url 'web:filters_view' %}"><i class="fas fa-fw fa-filter"></i><span>{% trans 'Filters' %}</span></a>
     </li>
@@ -42,15 +42,30 @@
         <a class="nav-link" href="{% url 'web:morouter_view' %}"><i class="fas fa-fw fa-cloud-upload-alt"></i><span>{% trans 'MO Router' %}</span></a>
     </li>
 
-    <hr class="sidebar-divider d-none d-md-block">
-
+    <div class="sidebar-heading">{% trans 'Messaging' %}</div>
     <li class="nav-item send-sms-menu">
         <a class="nav-link" href="{% url 'web:send_message_view' %}"><i class="fas fa-fw fa-envelope"></i><span>{% trans 'Send SMS' %}</span></a>
     </li>
+
+    {% if perms.core.view_campaign %}
+    <li class="nav-item campaigns-menu">
+        <a class="nav-link" href="{% url 'admin:core_campaign_changelist' %}"><i class="fas fa-fw fa-bullhorn"></i><span>{% trans 'Campaigns' %}</span></a>
+    </li>
+    {% endif %}
+    {% if perms.core.view_configsnapshot %}
+    <li class="nav-item snapshots-menu">
+        <a class="nav-link" href="{% url 'admin:core_configsnapshot_changelist' %}"><i class="fas fa-fw fa-history"></i><span>{% trans 'Config Snapshots' %}</span></a>
+    </li>
+    {% endif %}
 
     {% if SETTINGS.SUBMIT_LOG %}
     <li class="nav-item submit_logs-menu">
         <a class="nav-link" href="{% url 'web:submit_logs_view' %}"><i class="fas fa-fw fa-clipboard-list"></i><span>{% trans 'Submit Logs' %}</span></a>
     </li>
     {% endif %}
+
+    <hr class="sidebar-divider d-none d-md-block">
+    <div class="text-center d-none d-md-inline">
+        <button class="rounded-circle border-0" id="sidebarToggle" aria-label="{% trans 'Collapse sidebar' %}"></button>
+    </div>
 </ul>

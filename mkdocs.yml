@@ -62,5 +62,10 @@ nav:
     - Gateway Management: features/gateway-management.md
     - Submit Log: features/submit-log.md
     - REST API: features/rest-api.md
+    - Security: features/security.md
+    - Route Simulator: features/route-simulator.md
+    - Config Snapshots: features/config-snapshots.md
+    - Campaigns: features/campaigns.md
+    - Monitoring & Alerts: features/monitoring.md
   - Troubleshooting: troubleshooting.md
   - Support: support.md

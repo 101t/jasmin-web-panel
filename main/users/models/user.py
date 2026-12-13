@@ -1,4 +1,4 @@
-import random
+import secrets
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
@@ -9,6 +9,7 @@ from django.db.models.fields.files import ImageFieldFile
 from django.utils.translation import gettext_lazy as _
 
 from main.core.models import TimeStampedModel
+from main.core.models.fields import EncryptedCharField
 from main.users.manager import UserManager
 
 username_validator = ASCIIUsernameValidator()
@@ -17,7 +18,7 @@ _PHONE_REGEX = RegexValidator(regex=r'(\d{9,15})$',
 
 
 def get_random_pin():
-    return random.choice(range(100000, 999999))
+    return 100000 + secrets.randbelow(900000)
 
 
 class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
@@ -41,6 +42,9 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
     mob = models.CharField(verbose_name=_("Mobile"), max_length=15, blank=True, validators=[_PHONE_REGEX])
     tel = models.CharField(verbose_name=_("Telephone"), max_length=15, blank=True, validators=[_PHONE_REGEX])
     fax = models.CharField(verbose_name=_("Fax"), max_length=15, blank=True, validators=[_PHONE_REGEX])
+
+    # Base32 TOTP key; empty means two-factor sign-in is off.
+    totp_secret = EncryptedCharField(verbose_name=_("Two-factor key"), max_length=255, blank=True, default="")
 
     login_count = models.PositiveIntegerField(verbose_name=_("Login Count"), default=0)
 

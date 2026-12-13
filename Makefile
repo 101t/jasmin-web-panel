@@ -27,7 +27,7 @@ test:
 # Runs the jcli tests against a disposable Jasmin gateway in Docker.
 test_integration:
 	docker compose -f tests/integration/docker-compose.yml up -d --wait
-	JASMIN_INTEGRATION=1 TELNET_PORT=18990 PYTHONPATH=. python -m pytest tests/integration -v; \
+	JASMIN_INTEGRATION=1 TELNET_PORT=18990 JASMIN_HTTP_PORT=11401 PYTHONPATH=. python -m pytest tests/integration -v; \
 	status=$$?; docker compose -f tests/integration/docker-compose.yml down -v; exit $$status
 
 docs:
@@ -47,7 +47,7 @@ run_gunicorn:
 	PYTHONPATH=. gunicorn -b 0.0.0.0:8000 config.wsgi:application
 
 run_celery:
-	PYTHONPATH=. celery -A config worker --max-tasks-per-child 1 -l info
+	PYTHONPATH=. celery -A config worker --beat -s /tmp/celerybeat-schedule --max-tasks-per-child 1 -l info
 
 run_docker: generate_dot_env
 	docker compose up -d

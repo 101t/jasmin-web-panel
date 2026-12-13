@@ -7,25 +7,23 @@
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 	<meta name="robots" content="all,follow">
-	<link rel="icon" type="image/png" href="{% static 'assets/img/favicon.ico' %}">
+	<link rel="icon" type="image/svg+xml" href="{% static 'assets/img/jasmin.svg' %}">
+	<link rel="icon" type="image/x-icon" href="{% static 'assets/img/favicon.ico' %}" sizes="32x32">
+	{% include "web/includes/theme_init.html" %}
 	<link rel="stylesheet" type="text/css" href="{% static 'assets/css/base.css' %}">
-	<style>
-	.auth-box {text-align: center;vertical-align:middle;}
-	.auth-child {padding-top:12%;padding-bottom:12%;}
-	</style>
 	{% block extracss %}{% endblock extracss %}
 </head>
-<body class="bg-gradient-primary">
+<body class="auth-body">
 	<div class="container">
 		<div class="row justify-content-center">
 			<div class="col-xl-10 col-lg-12 col-md-9">
-				<div class="card o-hidden border-0 shadow-lg my-5">
+				<div class="card auth-card my-5">
 					<div class="card-body p-0">
 						<div class="row">
-							<div class="col-lg-6 d-none d-lg-block auth-box">
-								<div class="auth-child">
-									<img src="{% static 'assets/img/jasmin.png' %}" style="width:50%;" alt="Login">
-									<p class="text-muted">v{{ VERSION }}</p>
+							<div class="col-lg-6 d-none d-lg-block">
+								<div class="auth-aside">
+									<img src="{% static 'assets/img/jasmin.svg' %}" alt="Jasmin" width="220" height="220">
+									<p class="auth-tagline">{% trans "Jasmin Web Panel" %}<br><span class="small">v{{ VERSION }}</span></p>
 								</div>
 							</div>
 							<div class="col-lg-6">

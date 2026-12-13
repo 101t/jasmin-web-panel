@@ -36,7 +36,9 @@ those operations behind a fast, safe interface, so your team can run the gateway
 | 🔀 **Routing**<br>MO and MT routes, including round-robin and failover across connectors. | 🧩 **Filters**<br>Every Jasmin filter type, with hints on where each one can be used. |
 | 📊 **Submit Log**<br>Status, cost and DLR per message. Search, filter, export to CSV or Excel. | 💰 **Billing & quotas**<br>Per-user balance, SMS count and throughput; per-route rates. |
 | 🔌 **REST API**<br>Automate everything the UI does, from scripts or your own platform. | ✉️ **Send SMS**<br>Test over HTTP or SMPP, including long multipart messages. |
-| 📈 **Dashboard**<br>Gateway health and message timelines at a glance. | 🔒 **Secure by default**<br>Encrypted secrets, masked passwords, staff-only API, jcli kept private. |
+| 📈 **Dashboard**<br>Gateway health and message timelines at a glance. | 🔒 **Secure by default**<br>Two-factor sign-in, lockout, read-only role, API tokens, audit log, encrypted secrets. |
+| 🧭 **Route simulator**<br>See which MT route and connector a message would take, before it is sent. | ⏪ **Config snapshots**<br>Save the gateway configuration, compare it, roll back in one click. |
+| 🚨 **Alerts & fraud detection**<br>Connector down alerts and SMS pumping detection, by email or webhook; Prometheus metrics. | 📣 **Campaigns**<br>Send one message to a list of numbers, now or at a set time. |
 
 ## 🚀 Quick start
 
@@ -115,6 +117,7 @@ authentication. See the [REST API reference](https://about.supernovasoft.com/jas
 - `ALLOWED_HOSTS` set to your domain; behind TLS, `HTTPS_ONLY=True` and `CSRF_TRUSTED_ORIGINS`
 - **Never expose jcli (port 8990) to the internet.** Keep it on localhost, a private network or a VPN
 - Change the default `admin` and RabbitMQ/database passwords, and keep the panel up to date
+- Turn on two-factor sign-in for every staff account (**Settings** page) and use API tokens instead of passwords
 
 Every variable is described in the [configuration guide](https://about.supernovasoft.com/jasmin-web-panel/getting-started/configuration/).
 Stuck? Check [Troubleshooting](https://about.supernovasoft.com/jasmin-web-panel/troubleshooting/).

@@ -14,6 +14,7 @@ Environment="DJANGO_SETTINGS_MODULE=config.settings.pro"
 Environment="CELERY_LOG_LEVEL=info"
 ExecStart=/opt/jasmin-web-panel/env/bin/celery \
     --app config worker \
+    --beat -s /tmp/celerybeat-schedule \
     --max-tasks-per-child 100 \
     -l info
 Restart=on-failure

@@ -7,7 +7,9 @@
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 	<meta name="robots" content="all,follow">
-    <link rel="icon" type="image/png" href="{% static 'assets/img/favicon.ico' %}">
+    <link rel="icon" type="image/svg+xml" href="{% static 'assets/img/jasmin.svg' %}">
+    <link rel="icon" type="image/x-icon" href="{% static 'assets/img/favicon.ico' %}" sizes="32x32">
+	{% include "web/includes/theme_init.html" %}
 	<link rel="stylesheet" type="text/css" href="{% static 'assets/css/base.css' %}">
 	{% block extracss %}{% endblock extracss %}
 </head>

@@ -47,6 +47,11 @@ class UserAdmin(admin.ModelAdmin):
     list_filter = ('is_staff', 'is_superuser', 'is_active', 'is_email', 'is_verified', 'groups')
     search_fields = ('username', 'first_name', 'last_name', 'email')
     ordering = ('username',)
+    actions = ('reset_two_factor',)
+
+    @admin.action(description=_('Turn off two-factor sign-in (lost authenticator)'))
+    def reset_two_factor(self, request, queryset):
+        queryset.update(totp_secret='')
     filter_horizontal = ('groups', 'user_permissions',)
 
     def get_fieldsets(self, request, obj=None):

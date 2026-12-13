@@ -15,12 +15,12 @@ FERNET_PREFIX = 'gAAAAA'
 
 
 def md5(data):
-    data_hash = hashlib.md5()
+    data_hash = hashlib.md5(usedforsecurity=False)
     data_hash.update(str(data).encode('utf-8'))
     return str(data_hash.hexdigest())
 
 def sha1(data):
-    data_hash = hashlib.sha1()
+    data_hash = hashlib.sha1(usedforsecurity=False)
     data_hash.update(str(data).encode('utf-8'))
     return str(data_hash.hexdigest())
 

@@ -18,13 +18,25 @@ if HTTPS_ONLY:
     SECURE_REDIRECT_EXEMPT = [r'^api/health_check$']
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    SECURE_HSTS_SECONDS = env.int('SECURE_HSTS_SECONDS', default=0)
+    # Browsers then refuse plain HTTP for this host; raise it (e.g. 31536000) once HTTPS is known to work.
+    SECURE_HSTS_SECONDS = env.int('SECURE_HSTS_SECONDS', default=3600)
 
 # Keys published in this repository (code default and sample.env): anyone can forge sessions with them.
 if SECRET_KEY in ('change-me', '8na#(#x@0i*3ah%&$-q)b&wqu5ct_a3))d8-sqk-ux*5lol*wl',
                   '8na#(#x@0i*3ah%&$-q)b&wqu5ct_a3))d8-sqk-ux*5*lolwb'):
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured(
+        'SECRET_KEY is the public sample value: anyone could forge sessions. Set a long random SECRET_KEY in .env, '
+        'e.g. python3 -c "import secrets; print(secrets.token_urlsafe(50))"')
+
+if TELNET_PW == 'jclipwd' or HTTP_PASSWORD == 'jasmin_pass' or SMPP_PASSWORD == 'jasmin_pass':  # noqa: S105
     import warnings
-    warnings.warn('SECRET_KEY is the public sample value; set a long random SECRET_KEY in .env', RuntimeWarning)
+    warnings.warn('Jasmin default passwords are in use (TELNET_PW/HTTP_PASSWORD/SMPP_PASSWORD); change them in Jasmin '
+                  'and .env', RuntimeWarning)
+
+if '*' in ALLOWED_HOSTS:
+    import warnings
+    warnings.warn('ALLOWED_HOSTS allows any host name; set it to the names the panel is served at', RuntimeWarning)
 
 INSTALLED_APPS += ("gunicorn",)
 
