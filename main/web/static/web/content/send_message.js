@@ -1,39 +1,64 @@
-(function($){
-    var csrfmiddlewaretoken = document.getElementsByName('csrfmiddlewaretoken')[0].value;
-    var defaultOption = '<option value="">' + escapeHtml(main_trans.defaultCredentials) + '</option>';
+(function ($) {
+    'use strict';
 
-    // Fetch users from gateway
-    function loadGatewayUsers() {
-        $.ajax({
-            url: window.location.pathname + 'manage/',
-            type: "POST",
-            data: {
-                csrfmiddlewaretoken: csrfmiddlewaretoken,
-                s: "list_users"
-            },
-            dataType: "json",
-            success: function(data){
-                var options = defaultOption;
-                $.each(data.users || [], function(_, user){
-                    // Only show enabled users
-                    if (user.status !== 'enabled') return;
-                    // The panel only knows the password of users it created; others fall back to
-                    // the default credentials, so say so instead of silently sending as someone else.
-                    var label = user.uid + ' (' + user.username + ')' + (user.has_password ? '' : ' — ' + main_trans.noPassword);
-                    options += '<option value="' + escapeHtml(user.uid) + '"' + (user.has_password ? '' : ' disabled') + '>' +
-                        escapeHtml(label) + '</option>';
-                });
-                $('#user_uid').html(options);
-            },
-            error: function(jqXHR){
-                $('#user_uid').html(defaultOption);
-                showAjaxError(jqXHR);
-            }
-        });
+    const form = document.getElementById('sms-form');
+    const composerText = form.dataset;
+    const userSelect = form.elements.user_uid;
+    const userStatus = document.getElementById('user-options-status');
+    const message = form.elements.text;
+    const maxLength = Number(message.dataset.maxLength);
+    const count = document.getElementById('character-count');
+
+    function updatePreview() {
+        document.getElementById('preview-recipient').textContent = form.elements.dst_addr.value || composerText.recipient;
+        document.getElementById('preview-sender').textContent = form.elements.src_addr.value || composerText.sender;
+        document.getElementById('preview-message').textContent = message.value || composerText.message;
+
+        const length = Array.from(message.value).length;
+        count.textContent = length;
+        count.classList.toggle('text-danger', length > maxLength);
+        message.setCustomValidity(length > maxLength ? composerText.invalidCount : '');
     }
 
-    // Load users on page load
-    loadGatewayUsers();
+    form.addEventListener('input', updatePreview);
+    updatePreview();
 
-    $("li.nav-item.send-sms-menu").addClass("active");
+    if (form.querySelector('fieldset').disabled) return;
+
+    function verifyUserSelection() {
+        const option = userSelect.selectedOptions[0];
+        userSelect.setCustomValidity(option?.hasAttribute('data-unverified') ? composerText.usersUnavailable : '');
+    }
+
+    userSelect.addEventListener('change', verifyUserSelection);
+    verifyUserSelection();
+    userStatus.textContent = composerText.loadingUsers;
+    $.ajax({
+        url: form.action + 'manage/',
+        type: 'POST',
+        data: {csrfmiddlewaretoken: form.elements.csrfmiddlewaretoken.value, s: 'list_users'},
+        dataType: 'json'
+    }).done(data => {
+        const selected = userSelect.selectedOptions[0];
+        userSelect.replaceChildren(userSelect.options[0]);
+        (data.users || []).filter(user => user.status === 'enabled').forEach(user => {
+            const label = `${user.uid} (${user.username})`;
+            const option = new Option(user.has_password ? label : `${label} · ${composerText.noPassword}`, user.uid);
+            option.disabled = !user.has_password;
+            userSelect.add(option);
+        });
+        if (selected?.value) {
+            const current = Array.from(userSelect.options).find(option => option.value === selected.value);
+            if (!current || current.disabled) {
+                if (current) current.remove();
+                userSelect.add(selected);
+            }
+            userSelect.value = selected.value;
+        }
+        verifyUserSelection();
+        userStatus.textContent = '';
+    }).fail(xhr => {
+        userStatus.textContent = composerText.usersUnavailable;
+        if (xhr.status === 401) showAjaxError(xhr);
+    });
 })(jQuery);

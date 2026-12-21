@@ -12,7 +12,8 @@ def api_root(request, format=None):
     
     **Authentication:**
     - Session Auth (login to web panel first)
-    - Basic Auth: `curl -u username:password http://localhost:8000/api/`
+    - Token Auth: create and revoke personal keys in Settings
+    - Basic Auth for accounts without two-factor sign-in
     
     **Available Endpoints:**
     - `groups` - Manage user groups
@@ -26,7 +27,7 @@ def api_root(request, format=None):
     
     **Example Request:**
     ```bash
-    curl -u admin:password http://localhost:8000/api/
+    curl -H "Authorization: Token ${JASMIN_PANEL_API_TOKEN}" https://panel.example.com/api/
     ```
     """
     return Response({

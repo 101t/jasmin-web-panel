@@ -1,0 +1,39 @@
+{% extends "web/base.html" %}
+{% load i18n %}
+{% block title %}{{ title }}{% endblock title %}
+{% block content %}
+<a href="{% url back_url %}" class="btn btn-light btn-sm mb-3"><i class="fas fa-arrow-left mr-1" aria-hidden="true"></i>{% trans "Back to list" %}</a>
+<h1 class="h3 text-gray-800">{{ title }}</h1>
+{% include "web/includes/message.html" %}
+<div class="row">
+    <div class="col-xl-7 col-lg-9">
+        <div class="card shadow mb-4">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    {% for error in form.non_field_errors %}
+                    <div class="alert alert-danger" role="alert">{{ error }}</div>
+                    {% endfor %}
+                    {% for field in form %}
+                    <div class="form-group">
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {% if field.help_text %}
+                        <small class="form-text text-muted" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>
+                        {% endif %}
+                        {% if field.name == 'scheduled_at' %}
+                        <small class="form-text text-muted">{% blocktrans %}Time zone: {{ scheduled_timezone }}{% endblocktrans %}</small>
+                        {% endif %}
+                        {% if field.errors %}
+                        <div class="text-danger small" id="{{ field.auto_id }}_error">{{ field.errors }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+                    <a href="{% url back_url %}" class="btn btn-secondary">{% trans "Cancel" %}</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock content %}

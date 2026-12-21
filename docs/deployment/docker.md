@@ -82,7 +82,7 @@ Images are published to [Docker Hub](https://hub.docker.com/r/tarekaec/jasmin_we
 
 | Tag | Content |
 |-----|---------|
-| `3.2.1` | A release; pin this in production |
+| `3.2.2` | A release; pin this in production |
 | `3.2`, `3` | The latest release of that minor or major version |
 | `latest` | The latest release |
 | `edge` | The `master` branch; for testing upcoming changes |
@@ -97,7 +97,7 @@ docker run -d \
   -p 8999:8000 \
   --env-file .env \
   -v $(pwd)/public:/app/public \
-  tarekaec/jasmin_web_panel:3.2.1
+  tarekaec/jasmin_web_panel:3.2.2
 ```
 
 ## Building a Custom Image

@@ -11,14 +11,17 @@ from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
+from django.views.decorators.http import require_http_methods
 
-from main.core.models import ActivityLog, EmailServer
+from main.core.models import ActivityLog, APIToken, EmailServer
 from main.core.notify import send_mail_reset_email
 from main.core.utils import display_form_validations, is_json, get_query, paginate
 from main.users.forms import ChangePhotoForm, ChangePasswordForm, ProfileForm
 from main.users.models import User
 from main.users import totp
-from rest_framework.authtoken.models import Token
+from .signin import _cache_call, _count_failure, totp_accepted
 
 
 @login_required
@@ -123,11 +126,16 @@ def profile_view(request):
     return render(request, "auth/profile.html")
 
 
+@never_cache
 @login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+@sensitive_post_parameters("current_password", "otp")
+@sensitive_variables("new_api_key")
 def settings_view(request):
     """Two-factor sign-in and the REST API token of the signed-in user."""
     user = request.user
     action = request.POST.get("action")
+    new_api_key = None
     if action == "totp_setup":
         request.session["totp_pending"] = totp.new_secret()
     elif action == "totp_enable":
@@ -146,20 +154,29 @@ def settings_view(request):
             messages.success(request, _("Two-factor sign-in is off."))
         else:
             messages.error(request, _("The code did not match."))
-    elif action == "token_create" and user.is_staff:
-        Token.objects.filter(user=user).delete()
-        Token.objects.create(user=user)
-        messages.success(request, _("New API token created; the previous one no longer works."))
+    elif action == "token_create":
+        if user.is_staff:
+            lockout_key = f"api_token_reauth:{user.pk}"
+            if _cache_call(0, "get", lockout_key, 0) >= settings.LOGIN_MAX_ATTEMPTS:
+                messages.error(request, _("Too many failed confirmation attempts. Try again later."))
+            elif user.check_password(request.POST.get("current_password", "")) and (
+                    not user.totp_secret or totp_accepted(user, request.POST.get("otp"))):
+                _cache_call(None, "delete", lockout_key)
+                new_api_key = APIToken.rotate(user)
+            else:
+                _count_failure(lockout_key)
+                messages.error(request, _("Confirm your password and, if enabled, a fresh two-factor code."))
     elif action == "token_revoke":
-        Token.objects.filter(user=user).delete()
+        APIToken.objects.filter(user=user).delete()
         messages.success(request, _("API token revoked."))
-    if action:
+    if action and new_api_key is None:
         return redirect(reverse("users:settings_view"))
     pending = request.session.get("totp_pending")
     return render(request, "auth/settings.html", dict(
         totp_pending=pending,
         totp_uri=pending and totp.provisioning_uri(pending, user.username, settings.SITE_TITLE),
-        api_token=Token.objects.filter(user=user).first(),
+        api_token=APIToken.objects.filter(user=user).only("created").first(),
+        new_api_key=new_api_key,
     ))
 
 
@@ -171,4 +188,7 @@ def activity_log_view(request):
         entry_query = get_query(search, ("ip", "path",))
         activitylogs = activitylogs.filter(entry_query)
     activitylogs = paginate(objects=activitylogs, per_page=24, page=request.GET.get("page"))
-    return render(request, "auth/activity_log.html", dict(activitylogs=activitylogs))
+    return render(request, "auth/activity_log.html", {
+        "activitylogs": activitylogs,
+        "page_range": activitylogs.paginator.get_elided_page_range(activitylogs.number, on_each_side=2, on_ends=1),
+    })

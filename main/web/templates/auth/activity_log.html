@@ -48,8 +48,8 @@
                     {% endfor %}
                 </tbody>
             </table>
-            {% include "web/includes/paginate.html" with page_obj=activitylogs %}
         </div>
+        {% include "web/includes/paginate.html" with page_obj=activitylogs %}
     </div>
 </div>
 <div class="modal fade" id="collection_modal" tabindex="-1" role="dialog" aria-labelledby="collection_modalLabel" aria-hidden="true">

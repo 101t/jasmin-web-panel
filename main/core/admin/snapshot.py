@@ -13,14 +13,12 @@ class TakeSnapshotForm(forms.ModelForm):
         fields = ('note',)
 
     def clean(self):
-        from main.core.smpp.snapshot import Snapshots
+        from main.core.smpp.snapshot import Snapshots, prepare_snapshot
         cleaned = super().clean()
         if self.instance.pk is None:
-            self.instance.name = ConfigSnapshot.new_name()
             try:
                 with Snapshots() as snapshots:
-                    self.instance.data = ConfigSnapshot.dumps(snapshots.capture())
-                    snapshots.save_profile(self.instance.name)
+                    prepare_snapshot(snapshots, self.instance)
             except Exception as e:
                 raise forms.ValidationError(_('Could not save the configuration from Jasmin: %s') % e)
         return cleaned
@@ -66,20 +64,13 @@ class ConfigSnapshotAdmin(admin.ModelAdmin):
 
     @admin.action(description=_('Restore the selected snapshot into Jasmin'))
     def restore(self, request, queryset):
-        from main.core.smpp.snapshot import Snapshots
+        from main.core.smpp.snapshot import restore_snapshot
         if queryset.count() != 1:
             self.message_user(request, _('Select exactly one snapshot to restore.'), messages.ERROR)
             return
         snapshot = queryset.get()
         try:
-            with Snapshots() as snapshots:
-                # Keep what is live now, so the restore itself can be undone.
-                backup = ConfigSnapshot(name=ConfigSnapshot.new_name(), created_by=request.user,
-                                        note='Before restoring %s' % snapshot.name)
-                backup.data = ConfigSnapshot.dumps(snapshots.capture())
-                snapshots.save_profile(backup.name)
-                backup.save()
-                snapshots.load_profile(snapshot.name)
+            backup = restore_snapshot(snapshot, request.user)
         except Exception as e:
             self.message_user(request, _('Restore failed: %s') % e, messages.ERROR)
             return

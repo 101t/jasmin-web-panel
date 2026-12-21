@@ -1,0 +1,60 @@
+{% extends "web/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Campaigns" %}{% endblock title %}
+{% block content %}
+<h1 class="h3 text-gray-800">{% trans "Campaigns" %}</h1>
+{% include "web/includes/message.html" %}
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between">
+        <form method="get" class="form-inline my-1">
+            <label class="sr-only" for="campaign-search">{% trans "Search campaigns" %}</label>
+            <input type="search" class="form-control form-control-sm mr-2 my-1" id="campaign-search" name="search" value="{{ search }}" placeholder="{% trans 'Name, sender, or user' %}">
+            <label class="sr-only" for="campaign-status">{% trans "Status" %}</label>
+            <select class="form-control form-control-sm mr-2 my-1" id="campaign-status" name="status">
+                <option value="">{% trans "All statuses" %}</option>
+                {% for value, label in statuses %}
+                <option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-secondary btn-sm mr-2 my-1">{% trans "Filter" %}</button>
+            {% if search or status %}<a href="{% url 'web:campaign_list' %}" class="btn btn-light btn-sm my-1">{% trans "Reset" %}</a>{% endif %}
+        </form>
+        {% if perms.core.add_campaign and not read_only %}
+        <a href="{% url 'web:campaign_new' %}" class="btn btn-success btn-sm my-1"><i class="fas fa-plus mr-1" aria-hidden="true"></i>{% trans "New campaign" %}</a>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm">
+                <thead>
+                    <tr>
+                        <th scope="col">{% trans "Name" %}</th>
+                        <th scope="col">{% trans "Status" %}</th>
+                        <th scope="col">{% trans "Send at" %}</th>
+                        <th scope="col">{% trans "Recipients" %}</th>
+                        <th scope="col">{% trans "Sent" %}</th>
+                        <th scope="col">{% trans "Failed" %}</th>
+                        <th scope="col">{% trans "Created by" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for campaign in page_obj %}
+                    <tr>
+                        <th scope="row"><a href="{% url 'web:campaign_detail' campaign.pk %}">{{ campaign.name }}</a></th>
+                        <td>{% include "web/management/campaign_status.html" %}</td>
+                        <td>{% if campaign.scheduled_at %}{{ campaign.scheduled_at|date:"SHORT_DATETIME_FORMAT" }}{% else %}{% trans "As soon as possible" %}{% endif %}</td>
+                        <td>{{ campaign.recipient_list|length }}</td>
+                        <td>{{ campaign.sent }}</td>
+                        <td>{{ campaign.failed }}</td>
+                        <td>{{ campaign.created_by.username|default:"—" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">{% trans "No matching campaigns." %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include "web/includes/paginate.html" %}
+    </div>
+</div>
+{% endblock content %}

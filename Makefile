@@ -17,11 +17,35 @@ endif
 
 # Target section and Global definitions
 # -----------------------------------------------------------------------------
-.PHONY: all clean test test_integration docs install run deploy down
+.PHONY: help up down logs ps run_docker generate_dot_env clean test test_integration docs install run run_gunicorn run_celery make_migrations migrate samples
 
-all: clean test install run deploy down
+.DEFAULT_GOAL := help
 
-test:
+help: ## Show the main commands
+	@awk -F':.*## ' '/^[a-z_]+:.*## / {printf "  make %-18s %s\n", $$1, $$2}' Makefile
+
+# Full gateway: web panel, Celery, PostgreSQL, Redis, RabbitMQ, Jasmin and the submit-log consumer.
+up: .env ## Set up and start the full SMS gateway (Docker)
+	docker compose build jasmin-web
+	docker compose up -d --wait
+	@echo "Panel:  http://$$(docker compose port jasmin-web 8000 | sed 's/0.0.0.0/localhost/')"
+	@echo "Login:  admin / secret on a new database (change it right away)"
+
+down: ## Stop the gateway (data is kept)
+	docker compose down
+
+logs: ## Follow the gateway logs
+	docker compose logs -f --tail=100
+
+ps: ## Show the status of the services
+	docker compose ps
+
+# No prerequisites, so an existing .env is never overwritten.
+.env:
+	@python3 -c "import re, secrets; s = open('sample.env').read(); open('.env', 'w').write(re.sub(r'(?m)^(SECRET_KEY|FIELD_ENCRYPTION_KEY)=.*', lambda m: m[1] + '=' + secrets.token_urlsafe(50), s))"
+	@echo "Created .env with new secret keys"
+
+test: ## Run the unit tests
 	PYTHONPATH=. python -m pytest tests -vv --show-capture=all
 
 # Runs the jcli tests against a disposable Jasmin gateway in Docker.
@@ -33,14 +57,14 @@ test_integration:
 docs:
 	mkdocs serve
 
-install:
+install: ## Install a local virtualenv for development
 	@echo "Installing dependencies"
 	python3 -m venv env/
 	env/bin/pip install --upgrade pip wheel uv
 	env/bin/uv pip install --python env/bin/python -r pyproject.toml --extra dev --extra docs
 	@echo "Now run: source env/bin/activate"
 
-run:
+run: ## Run the development server
 	PYTHONPATH=. python manage.py runserver 0.0.0.0:8000
 
 run_gunicorn:
@@ -49,14 +73,9 @@ run_gunicorn:
 run_celery:
 	PYTHONPATH=. celery -A config worker --beat -s /tmp/celerybeat-schedule --max-tasks-per-child 1 -l info
 
-run_docker: generate_dot_env
-	docker compose up -d
+run_docker: up
 
-generate_dot_env:
-	@echo "Creating .env file"
-	@if [ ! -e .env ]; then \
-		cp sample.env .env; \
-	fi
+generate_dot_env: .env
 
 make_migrations:
 	PYTHONPATH=. python manage.py makemigrations
@@ -79,4 +98,3 @@ clean:
 	$(RM) htmlcov
 	$(RM) .tox/
 	$(RM) -r docs/_build
-	$(RM) .env

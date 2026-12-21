@@ -1,9 +1,11 @@
 # Campaigns
 
 A campaign sends one message to a list of numbers through Jasmin's HTTP API, right away or at a set time. Open
-**Campaigns** in the sidebar (superusers; other staff need the *campaign* permissions).
+**Campaigns** in the sidebar. Staff need the campaign permissions for the actions they perform.
 
 ## Create a campaign
+
+Select **New campaign**, fill in the message and recipients, then choose **Queue campaign**.
 
 | Field | Notes |
 |-------|-------|
@@ -14,11 +16,11 @@ A campaign sends one message to a list of numbers through Jasmin's HTTP API, rig
 | Recipients | One number per line (commas and semicolons also work). Duplicates are sent once; anything that is not a phone number is refused when saving |
 | Send at | Empty sends within a minute |
 
-The worker (started with `--beat`) checks every minute for campaigns that are due. The list shows the progress
-(sent, failed) and the last error. A campaign can be edited until it starts sending.
+The worker (started with `--beat`) checks every minute for campaigns that are due. The list shows sent and failed counts.
+A campaign can be edited until it starts sending.
 
-To stop a campaign, select it and run **Cancel the selected campaigns**: a scheduled campaign never starts, a
-sending one stops within the next 50 messages.
+Open a campaign to see its delivery counts and most recent error. To stop it, expand **Cancel campaign** and choose
+**Confirm cancellation**. A scheduled campaign never starts. A campaign already sending stops within the next 50 messages.
 
 !!! tip
     Messages go through Jasmin, so the user's `http_throughput` quota limits the sending speed, and the messages appear

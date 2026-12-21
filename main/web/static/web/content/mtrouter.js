@@ -46,6 +46,11 @@
 
     $("#simulate_form").on("submit", function(e){
         e.preventDefault();
+        var $submit = $(this).find('button[type="submit"]');
+        var $result = $("#simulate_result");
+        if ($submit.prop('disabled')) return;
+        $submit.prop('disabled', true);
+        $result.attr('aria-busy', 'true').text(global_trans.loading);
         $.ajax({
             url: $(this).attr("action"), type: "POST", data: $(this).serialize(), dataType: "json",
             success: function(data){
@@ -61,9 +66,16 @@
                         (st.failed.length ? ' (' + escapeHtml(st.failed.join(', ')) + ')' : '') +
                         (st.unknown.length ? ' (' + escapeHtml(st.unknown.join(', ')) + ')' : '') + '</li>';
                 }).join('') + '</ul>';
-                $("#simulate_result").html(html);
+                $result.html(html);
             },
-            error: showAjaxError
+            error: function(xhr) {
+                $result.empty().append($('<div class="alert alert-danger mb-0"></div>').text(ajaxErrorMessage(xhr)));
+                if (xhr.status === 401) showAjaxError(xhr);
+            },
+            complete: function() {
+                $submit.prop('disabled', false);
+                $result.attr('aria-busy', 'false');
+            }
         });
     });
 

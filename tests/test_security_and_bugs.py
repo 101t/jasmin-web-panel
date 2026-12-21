@@ -41,6 +41,7 @@ def regular_user(db):
         password='StrongPassword123!',
         is_staff=False,
         is_superuser=False,
+        is_active=True,
     )
     user.is_email = True
     user.is_verified = True

@@ -110,6 +110,7 @@ def submit_logs_view(request):
 
     return render(request, "web/content/submit_logs.html", context={
         "submit_logs": submit_logs,
+        "page_range": submit_logs.paginator.get_elided_page_range(submit_logs.number, on_each_side=2, on_ends=1),
         "stats": stats,
         "search_query": search_query,
         "status_filter": status_filter,

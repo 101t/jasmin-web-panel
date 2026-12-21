@@ -1,22 +1,28 @@
+{% load i18n %}
 {% if page_obj.has_other_pages %}
-<nav class="text-center" style="padding-bottom:10px;">
-    <ul class="pagination">
+<nav class="table-pagination" aria-label="{% trans 'Pagination' %}">
+    <p class="mb-0 text-muted small">
+        {% blocktrans with start=page_obj.start_index end=page_obj.end_index total=page_obj.paginator.count %}{{ start }}–{{ end }} of {{ total }}{% endblocktrans %}
+    </p>
+    <ul class="pagination mb-0">
         {% if page_obj.has_previous %}
-        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">&laquo;</a></li>
-        {% else %}
-        <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+        <li class="page-item">
+            <a class="page-link" href="{% querystring page=page_obj.previous_page_number %}" aria-label="{% trans 'Previous page' %}"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
+        </li>
         {% endif %}
-        {% for i in page_obj.paginator.page_range %}
-        {% if page_obj.number == i %}
-        <li class="page-item active"><span class="page-link">{{ i }} <span class="sr-only">(current)</span></span></li>
+        {% for page_number in page_range %}
+        {% if page_number == page_obj.number %}
+        <li class="page-item active"><span class="page-link" aria-current="page">{{ page_number }}</span></li>
+        {% elif page_number == page_obj.paginator.ELLIPSIS %}
+        <li class="page-item disabled"><span class="page-link" aria-hidden="true">{{ page_number }}</span></li>
         {% else %}
-        <li class="page-item"><a class="page-link" href="?page={{ i }}">{{ i }}</a></li>
+        <li class="page-item"><a class="page-link" href="{% querystring page=page_number %}">{{ page_number }}</a></li>
         {% endif %}
         {% endfor %}
         {% if page_obj.has_next %}
-        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">&raquo;</a></li>
-        {% else %}
-        <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+        <li class="page-item">
+            <a class="page-link" href="{% querystring page=page_obj.next_page_number %}" aria-label="{% trans 'Next page' %}"><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+        </li>
         {% endif %}
     </ul>
 </nav>

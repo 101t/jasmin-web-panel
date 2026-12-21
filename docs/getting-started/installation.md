@@ -158,7 +158,7 @@ celery -A config worker --beat -s /tmp/celerybeat-schedule --max-tasks-per-child
 For a complete dev environment including dependencies:
 
 ```bash
-make run_docker
+make up
 ```
 
-This will build the containers and start the stack defined in `docker-compose.yml`.
+This creates `.env` with new secret keys (if missing) and starts the stack defined in `docker-compose.yml`. Use `make logs`, `make ps` and `make down` to manage it.

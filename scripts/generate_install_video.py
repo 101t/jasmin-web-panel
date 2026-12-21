@@ -721,9 +721,9 @@ CHAPTERS: List[Chapter] = [
                 lines=[
                     ("comment", "# Example: move to a newer release tag"),
                     ("cmd", "kubectl -n jasmin-web set image deployment/jasmin-web \\"),
-                    ("cmd", "  web=tarekaec/jasmin_web_panel:3.2.1 migrate=tarekaec/jasmin_web_panel:3.2.1"),
+                    ("cmd", "  web=tarekaec/jasmin_web_panel:3.2.2 migrate=tarekaec/jasmin_web_panel:3.2.2"),
                     ("cmd", "kubectl -n jasmin-web set image deployment/jasmin-celery \\"),
-                    ("cmd", "  worker=tarekaec/jasmin_web_panel:3.2.1"),
+                    ("cmd", "  worker=tarekaec/jasmin_web_panel:3.2.2"),
                     ("cmd", "kubectl -n jasmin-web rollout status deployment/jasmin-web"),
                     ("ok", 'deployment "jasmin-web" successfully rolled out'),
                     B,
@@ -760,15 +760,15 @@ CHAPTERS: List[Chapter] = [
             Step(
                 title="Debian & Ubuntu", terminal_title="root@debian-server: ~",
                 lines=[
-                    ("cmd", "VER=3.2.1   # pick the latest release"),
+                    ("cmd", "VER=3.2.2   # pick the latest release"),
                     ("cmd", "URL=https://github.com/101t/jasmin-web-panel/releases/download/$VER"),
                     ("cmd", "curl -LO $URL/jasmin-web-panel_${VER}-1_amd64.deb"),
                     ("cmd", "curl -LO $URL/SHA256SUMS.txt"),
                     ("cmd", "sha256sum --ignore-missing -c SHA256SUMS.txt"),
-                    ("ok", "jasmin-web-panel_3.2.1-1_amd64.deb: OK"),
+                    ("ok", "jasmin-web-panel_3.2.2-1_amd64.deb: OK"),
                     B,
                     ("cmd", "sudo apt install -y ./jasmin-web-panel_${VER}-1_amd64.deb"),
-                    ("out", "Setting up jasmin-web-panel (3.2.1-1) ..."),
+                    ("out", "Setting up jasmin-web-panel (3.2.2-1) ..."),
                     ("ok", " Jasmin Web Panel package installed!"),
                 ],
                 narration=(

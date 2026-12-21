@@ -5,6 +5,14 @@ from main.web import views
 app_name = 'web'
 
 urlpatterns = [
+    path('campaigns/', views.campaign_list, name='campaign_list'),
+    path('campaigns/new/', views.campaign_form, name='campaign_new'),
+    path('campaigns/<int:pk>/', views.campaign_detail, name='campaign_detail'),
+    path('campaigns/<int:pk>/edit/', views.campaign_form, name='campaign_edit'),
+    path('snapshots/', views.snapshot_list, name='snapshot_list'),
+    path('snapshots/new/', views.snapshot_form, name='snapshot_new'),
+    path('snapshots/<int:pk>/', views.snapshot_detail, name='snapshot_detail'),
+    path('snapshots/<int:pk>/edit/', views.snapshot_form, name='snapshot_edit'),
     path('filters/manage/', views.filters_view_manage, name='filters_view_manage'),
     path('filters/', views.filters_view, name='filters_view'),
     path('groups/manage/', views.groups_view_manage, name='groups_view_manage'),

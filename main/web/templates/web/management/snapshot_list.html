@@ -1,0 +1,51 @@
+{% extends "web/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Config Snapshots" %}{% endblock title %}
+{% block content %}
+<h1 class="h3 text-gray-800">{% trans "Config Snapshots" %}</h1>
+{% include "web/includes/message.html" %}
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between">
+        <form method="get" class="form-inline my-1">
+            <label for="snapshot-search" class="sr-only">{% trans "Search snapshots" %}</label>
+            <input type="search" class="form-control form-control-sm mr-2 my-1" id="snapshot-search" name="search" value="{{ search }}" placeholder="{% trans 'Profile or note' %}">
+            <button type="submit" class="btn btn-secondary btn-sm mr-2 my-1">{% trans "Search" %}</button>
+            {% if search %}<a href="{% url 'web:snapshot_list' %}" class="btn btn-light btn-sm my-1">{% trans "Reset" %}</a>{% endif %}
+        </form>
+        {% if perms.core.add_configsnapshot and not read_only %}
+        <a href="{% url 'web:snapshot_new' %}" class="btn btn-success btn-sm my-1"><i class="fas fa-plus mr-1" aria-hidden="true"></i>{% trans "Take snapshot" %}</a>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm">
+                <thead>
+                    <tr>
+                        <th scope="col">{% trans "Jasmin profile" %}</th>
+                        <th scope="col">{% trans "Note" %}</th>
+                        <th scope="col">{% trans "Created by" %}</th>
+                        <th scope="col">{% trans "Created at" %}</th>
+                        {% if perms.core.delete_configsnapshot and not read_only %}<th scope="col">{% trans "Actions" %}</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for snapshot in page_obj %}
+                    <tr>
+                        <th scope="row"><a href="{% url 'web:snapshot_detail' snapshot.pk %}">{{ snapshot.name }}</a></th>
+                        <td>{{ snapshot.note|default:"—" }}</td>
+                        <td>{{ snapshot.created_by.username|default:"—" }}</td>
+                        <td>{{ snapshot.created|date:"SHORT_DATETIME_FORMAT" }}</td>
+                        {% if perms.core.delete_configsnapshot and not read_only %}
+                        <td><a class="btn btn-outline-danger btn-sm" href="{% url 'web:snapshot_detail' snapshot.pk %}?confirm=delete">{% trans "Delete" %}</a></td>
+                        {% endif %}
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="{% if perms.core.delete_configsnapshot and not read_only %}5{% else %}4{% endif %}" class="text-center text-muted py-4">{% trans "No matching snapshots." %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include "web/includes/paginate.html" %}
+    </div>
+</div>
+{% endblock content %}

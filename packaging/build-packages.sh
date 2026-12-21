@@ -39,7 +39,7 @@ rsync -a \
     --exclude='__pycache__' \
     --exclude='*.pyc' \
     --exclude='.env' \
-    --exclude='logs/*.log' \
+    --exclude='logs/*.log*' \
     "${ROOT_DIR}/" "${STAGE_DIR}/"
 
 mkdir -p "${STAGE_DIR}/logs" "${STAGE_DIR}/public/static" "${STAGE_DIR}/public/media"

@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+## 3.2.2 (2026-12-21)
+
+### Upgrade notes
+- Run the migrations. Existing REST API tokens keep working: they are converted to SHA-256 digests and removed from the
+  old table. Back up the database first; this conversion cannot be reversed.
+- Basic authentication is refused for accounts with two-factor sign-in. Use an API token for those.
+
+### Added
+- Campaigns and Config Snapshots have their own pages in the panel, outside Django admin.
+- Page search, to jump to a panel page.
+
+### Changed
+- Redesigned sidebar, top bar, dashboard, Send SMS and pagination, with better keyboard and screen reader support.
+- The dashboard timeline shows every period in the range, including empty ones, and counts other statuses.
+- The Send SMS message field starts empty.
+- `make up` builds the image from the checkout and starts the whole gateway.
+
+### Security
+- API tokens are stored as SHA-256 digests and shown only when created or rotated. Creating one asks for your password
+  and, if enabled, a two-factor code.
+
+### Fixed
+- A campaign that is no longer in the sending state is not sent by the worker.
+
 ## 3.2.1 (2026-12-13)
 
 ### Upgrade notes

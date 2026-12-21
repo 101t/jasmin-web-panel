@@ -1,4 +1,5 @@
 from main.core.exceptions import JasminError
+from main.core.models import ConfigSnapshot
 from .conn import TelnetConnection
 from .smppccm import SMPPCCM
 
@@ -32,3 +33,19 @@ class Snapshots(TelnetConnection):
         output = self._profile_command('load -p %s' % profile)
         self.persist()
         return output
+
+
+def prepare_snapshot(connection, snapshot):
+    """Save a named Jasmin profile and fill in the panel record from its running configuration."""
+    snapshot.name = ConfigSnapshot.new_name()
+    snapshot.data = ConfigSnapshot.dumps(connection.capture())
+    connection.save_profile(snapshot.name)
+
+
+def restore_snapshot(snapshot, user):
+    backup = ConfigSnapshot(created_by=user, note='Before restoring %s' % snapshot.name)
+    with Snapshots() as connection:
+        prepare_snapshot(connection, backup)
+        backup.save()
+        connection.load_profile(snapshot.name)
+    return backup

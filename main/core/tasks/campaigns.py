@@ -24,7 +24,9 @@ def send_campaign(pk):
     # Claim the campaign: only one worker run moves it from scheduled to sending.
     if not Campaign.objects.filter(pk=pk, status=Campaign.SCHEDULED).update(status=Campaign.SENDING):
         return
-    campaign = Campaign.objects.get(pk=pk)
+    campaign = Campaign.objects.filter(pk=pk, status=Campaign.SENDING).first()
+    if campaign is None:
+        return
     username = password = None
     if campaign.uid:
         user = UsersModel.objects.filter(uid=campaign.uid).first()
@@ -42,7 +44,7 @@ def send_campaign(pk):
         if i % PROGRESS_EVERY == 0:
             Campaign.objects.filter(pk=pk).update(sent=F('sent') + sent, failed=F('failed') + failed)
             sent = failed = 0
-            if Campaign.objects.filter(pk=pk, status=Campaign.CANCELLED).exists():
+            if not Campaign.objects.filter(pk=pk, status=Campaign.SENDING).exists():
                 return
     Campaign.objects.filter(pk=pk).update(sent=F('sent') + sent, failed=F('failed') + failed)
     Campaign.objects.filter(pk=pk, status=Campaign.SENDING).update(status=Campaign.DONE)

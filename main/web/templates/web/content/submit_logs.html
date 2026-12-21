@@ -4,7 +4,7 @@
 {% block extracss %}
 <style>
 .filter-section {
-    background: #f8f9fc;
+    background: var(--surface-2);
     padding: 1rem;
     border-radius: 0.35rem;
     margin-bottom: 1rem;
@@ -17,19 +17,19 @@
 }
 .filter-group {
     flex: 1;
-    min-width: 180px;
+    min-width: min(100%, 10rem);
 }
 .filter-group label {
     display: block;
     font-size: 0.875rem;
     font-weight: 600;
-    color: #5a5c69;
+    color: var(--muted);
     margin-bottom: 0.25rem;
 }
 .export-section {
     margin-top: 1rem;
     padding-top: 1rem;
-    border-top: 1px solid #e3e6f0;
+    border-top: 1px solid var(--border);
 }
 .btn-group-export {
     display: flex;
@@ -51,6 +51,7 @@
     gap: 0.5rem;
     flex-wrap: wrap;
 }
+.log-datetime { white-space: nowrap; }
 </style>
 {% endblock extracss %}
 {% block content %}
@@ -111,7 +112,8 @@
         </div>
     </div>
     <div class="card-body">
-        <div class="badge-container mb-3">
+        <div class="badge-container mb-3 align-items-center">
+            <small class="text-muted">{% trans "All records" %}</small>
             <span class="badge badge-primary badge-pill" style="font-size: 1rem; padding: 0.5rem 1rem;">
                 <i class="fas fa-database"></i> {% trans "Total" %}: {{ stats.total_count|default:0 }}
             </span>
@@ -154,8 +156,8 @@
                         <td>{{ record.pdu_count }}</td>
                         <td>{{ record.uid }}</td>
                         <td>{{ record.trials }}</td>
-                        <td>{{ record.created_at }}</td>
-                        <td>{{ record.status_at }}</td>
+                        <td><time class="log-datetime" datetime="{{ record.created_at|date:'c' }}">{{ record.created_at|date:"Y-m-d H:i" }}</time></td>
+                        <td><time class="log-datetime" datetime="{{ record.status_at|date:'c' }}">{{ record.status_at|date:"Y-m-d H:i" }}</time></td>
                         <td class="text-center">
                             {% if record.status == 'ESME_ROK' or record.status == 'ESME_RINVNUMDESTS' %}
                                 <span class="badge badge-success">{{ record.status }}</span>
@@ -173,8 +175,8 @@
                 {% endfor %}
                 </tbody>
             </table>
-            {% include "web/includes/paginate.html" with page_obj=submit_logs %}
         </div>
+        {% include "web/includes/paginate.html" with page_obj=submit_logs %}
     </div>
 </div>
 <!-- Export Progress Modal -->

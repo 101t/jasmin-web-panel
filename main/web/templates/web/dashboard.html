@@ -5,7 +5,9 @@
 <style>
 .chart-container {
     position: relative;
-    height: 400px;
+    height: 330px;
+    display: grid;
+    place-items: center;
     margin-bottom: 1rem;
 }
 .chart-card {
@@ -17,8 +19,21 @@
 </style>
 {% endblock extracss %}
 {% block content %}
-<div class="d-sm-flex align-items-center justify-content-between">
-    <h1 class="h3 text-gray-800">{% trans "Dashboard" %}</h1>
+<div id="dashboard" data-manage-url="{% url 'web:global_manage' %}"
+     data-checking="{% trans 'Checking…' %}"
+     data-reachable="{% trans 'Reachable' %}"
+     data-unreachable="{% trans 'Unreachable' %}"
+     data-check-failed="{% trans 'Check failed' %}"
+     data-success="{% trans 'Success' %}"
+     data-failed="{% trans 'Failures' %}"
+     data-unknown="{% trans 'Other' %}">
+<div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+    <h1 class="h3 text-gray-800 mb-0">{% trans "Dashboard" %}</h1>
+    <div class="d-flex flex-wrap">
+        <a class="btn btn-secondary btn-sm mx-1 my-1" href="{% url 'web:mtrouter_view' %}#route-simulator">{% trans "Route simulator" %}</a>
+        {% if SETTINGS.SUBMIT_LOG %}<a class="btn btn-secondary btn-sm mx-1 my-1" href="{% url 'web:submit_logs_view' %}">{% trans "View submit logs" %}</a>{% endif %}
+        {% if can_send %}<a class="btn btn-primary btn-sm ml-1 my-1" href="{% url 'web:send_message_view' %}"><i class="fas fa-paper-plane mr-1" aria-hidden="true"></i>{% trans "Send SMS" %}</a>{% endif %}
+    </div>
 </div>
 <div class="row">
     <div class="col-md-4 mb-4">
@@ -49,9 +64,12 @@
                 <span class="kpi-icon"><i class="fas fa-server"></i></span>
                 <div>
                     <div class="kpi-label">{% trans "Jasmin SMS Gateway" %}</div>
-                    <div class="kpi-value"><span class="status-dot"></span><span id="binding_status_text">{% trans "Checking..." %}</span></div>
+                    <div class="kpi-value" role="status"><span class="status-dot"></span><span id="binding_status_text">{% trans "Checking..." %}</span><small class="d-block" id="gateway-detail" hidden></small></div>
                     <small class="text-muted">{{ SETTINGS.TELNET_HOST }}:{{ SETTINGS.TELNET_PORT }}</small>
                 </div>
+                <button type="button" class="btn btn-light btn-sm ml-auto" id="gateway-refresh" aria-label="{% trans 'Check gateway connection' %}" title="{% trans 'Check gateway connection' %}">
+                    <i class="fas fa-sync-alt" aria-hidden="true"></i>
+                </button>
             </div>
         </div>
     </div>
@@ -63,17 +81,49 @@
         <div class="card shadow chart-card">
             <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between">
                 <h6 class="my-1 mr-3 font-weight-bold text-primary">{% trans "Submit Log Timeline" %}</h6>
-                <div class="grouping-buttons segmented" role="group" aria-label="{% trans "Grouping" %}">
-                    <button type="button" class="btn btn-sm active" data-grouping="daily">{% trans "Daily" %}</button>
-                    <button type="button" class="btn btn-sm" data-grouping="weekly">{% trans "Weekly" %}</button>
-                    <button type="button" class="btn btn-sm" data-grouping="monthly">{% trans "Monthly" %}</button>
-                    <button type="button" class="btn btn-sm" data-grouping="yearly">{% trans "Yearly" %}</button>
+                <div class="segmented grouping-buttons" role="group" aria-label="{% trans 'Group submissions by' %}">
+                    <button type="button" class="btn btn-sm active" data-grouping="daily" data-range="{% trans 'Last 30 days' %}" aria-pressed="true">{% trans "Daily" %}</button>
+                    <button type="button" class="btn btn-sm" data-grouping="weekly" data-range="{% trans 'Last 12 weeks' %}" aria-pressed="false">{% trans "Weekly" %}</button>
+                    <button type="button" class="btn btn-sm" data-grouping="monthly" data-range="{% trans 'Last 12 months' %}" aria-pressed="false">{% trans "Monthly" %}</button>
+                    <button type="button" class="btn btn-sm" data-grouping="yearly" data-range="{% trans 'Last 3 years' %}" aria-pressed="false">{% trans "Yearly" %}</button>
                 </div>
             </div>
             <div class="card-body">
-                <div class="chart-container">
-                    <canvas id="timelineChart"></canvas>
+                <div id="timeline-chart" aria-busy="false">
+                    <p class="small text-muted mb-2" id="timeline-range">{% trans "Last 30 days" %}</p>
+                    <div class="chart-legend">
+                        <span><i class="chart-key series-success"></i>{% trans "Success" %}</span>
+                        <span><i class="chart-key series-failed"></i>{% trans "Failures" %}</span>
+                        <span><i class="chart-key series-unknown"></i>{% trans "Other" %}</span>
+                    </div>
+                    <div class="chart-grid" aria-hidden="true">
+                        <div class="chart-ticks" id="timeline-ticks"></div>
+                        <div class="chart-plot"><canvas id="timeline-canvas"></canvas><div id="timeline-plot"></div></div>
+                        <div class="chart-dates" id="timeline-dates"></div>
+                    </div>
+                    <div class="chart-empty" id="timeline-empty" role="status" hidden>
+                        <i class="fas fa-chart-bar text-primary mb-2" aria-hidden="true"></i>
+                        <strong>{% trans "No submissions in this period" %}</strong>
+                        <small>{% if SETTINGS.SUBMIT_LOG %}{% trans "Activity will appear as submit responses are logged." %}{% else %}{% trans "Enable submit logging to collect message activity." %}{% endif %}</small>
+                    </div>
                 </div>
+                <p class="timeline-error text-danger" id="timeline-error" role="alert" hidden>{% trans "Couldn’t load this period. Select a period to retry." %}</p>
+                <details id="timeline-data" class="timeline-data" hidden>
+                    <summary>{% trans "View data table" %}</summary>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th scope="col">{% trans "Period" %}</th>
+                                    <th scope="col">{% trans "Success" %}</th>
+                                    <th scope="col">{% trans "Failures" %}</th>
+                                    <th scope="col">{% trans "Other" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </details>
             </div>
         </div>
     </div>
@@ -84,41 +134,29 @@
             </div>
             <div class="card-body">
                 <div class="chart-container">
-                    <canvas id="donutChart"></canvas>
+                    <div class="breakdown-ring" id="status-ring" aria-hidden="true">
+                        <div><strong>{{ submit_stats.total|intcomma }}</strong><small>{% trans "Total" %}</small></div>
+                    </div>
                 </div>
                 <div class="mt-4 text-center small">
                     <span class="mr-2">
-                        <i class="fas fa-circle text-success"></i> {% trans "Success" %}: <strong>{{ submit_stats.success|default:0 }}</strong>
+                        <i class="fas fa-circle text-success"></i> {% trans "Success" %}: <strong>{{ submit_stats.success|intcomma }}</strong>
                     </span>
                     <span class="mr-2">
-                        <i class="fas fa-circle text-danger"></i> {% trans "Failed" %}: <strong>{{ submit_stats.failed|default:0 }}</strong>
+                        <i class="fas fa-circle text-danger"></i> {% trans "Failed" %}: <strong>{{ submit_stats.failed|intcomma }}</strong>
                     </span>
                     <span>
-                        <i class="fas fa-circle text-secondary"></i> {% trans "Unknown" %}: <strong>{{ submit_stats.unknown|default:0 }}</strong>
+                        <i class="fas fa-circle text-secondary"></i> {% trans "Unknown" %}: <strong>{{ submit_stats.unknown|intcomma }}</strong>
                     </span>
                 </div>
             </div>
         </div>
     </div>
 </div>
+</div>
+{{ timeline|json_script:"initial-timeline" }}
+{{ submit_stats|json_script:"submission-counts" }}
 {% endblock content %}
 {% block extrajs %}
-<!-- Chart.js -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script>
-// Chart data from Django
-var chartData = {
-    timeline: {
-        labels: {{ timeline_labels|safe }},
-        success: {{ timeline_success|safe }},
-        failed: {{ timeline_failed|safe }}
-    },
-    donut: {
-        success: {{ submit_stats.success|default:0 }},
-        failed: {{ submit_stats.failed|default:0 }},
-        unknown: {{ submit_stats.unknown|default:0 }}
-    }
-};
-</script>
-<script type="text/javascript" src="{% static 'web/dashboard.js' %}"></script>
+<script src="{% static 'web/dashboard.js' %}"></script>
 {% endblock extrajs %}

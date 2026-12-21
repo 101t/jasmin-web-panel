@@ -200,9 +200,9 @@ LAST_ACTIVITY_INTERVAL_SECS = 3600
 # REST API Settings
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
+        'main.api.authentication.APITokenAuthentication',
         'rest_framework.authentication.SessionAuthentication',
-        'rest_framework.authentication.TokenAuthentication',
-        'rest_framework.authentication.BasicAuthentication',
+        'main.api.authentication.AccountBasicAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
         'main.api.permissions.IsStaffWriter',

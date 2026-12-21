@@ -1,6 +1,7 @@
 {% load static i18n %}
 <!DOCTYPE html>
-<html lang="en">
+{% get_current_language as CURRENT_LANGUAGE %}
+<html lang="{{ CURRENT_LANGUAGE }}">
 <head>
 	<meta charset="utf-8" />
 	<title>{% block title %}{% trans "Sign In" %}{% endblock title %}</title>

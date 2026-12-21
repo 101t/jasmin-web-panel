@@ -4,6 +4,7 @@
 .vscode/
 .github/
 .env
+db.sqlite3
 .travis.yml
 Dockerfile
 

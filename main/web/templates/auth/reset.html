@@ -10,17 +10,20 @@
     {% if show_confirm_form %}
     <form class="user" action="{% url 'users:reset_password_view' request.resolver_match.kwargs.uidb64 request.resolver_match.kwargs.token %}" method="POST">{% csrf_token %}
         <div class="form-group">
-            <input type="password" name="password" class="form-control form-control-lg" placeholder="{% trans 'New password' %}">
+            <label for="reset-password">{% trans 'New password' %}</label>
+            <input type="password" name="password" id="reset-password" class="form-control form-control-lg" autocomplete="new-password" required>
         </div>
         <div class="form-group">
-            <input type="password" name="password2" class="form-control form-control-lg" placeholder="{% trans 'New password confirm' %}">
+            <label for="reset-password2">{% trans 'Confirm new password' %}</label>
+            <input type="password" name="password2" id="reset-password2" class="form-control form-control-lg" autocomplete="new-password" required>
         </div>
         <button type="submit" class="btn btn-primary btn-block">{% trans 'Send reset password' %}</button>
     </form>
     {% else %}
-    <form class="user" action="{% url 'users:reset_view' %}{% if next %}?next={{next}}{% endif %}" method="POST">{% csrf_token %}
+    <form class="user" action="{% url 'users:reset_view' %}{% if next %}?next={{next|urlencode}}{% endif %}" method="POST">{% csrf_token %}
         <div class="form-group">
-            <input type="text" name="username" class="form-control form-control-lg" placeholder="{% trans 'Username' %}">
+            <label for="reset-username">{% trans 'Username' %}</label>
+            <input type="text" name="username" id="reset-username" class="form-control form-control-lg" autocomplete="username" required>
         </div>
         <button type="submit" class="btn btn-primary btn-block">{% trans 'Reset password' %}</button>
     </form>

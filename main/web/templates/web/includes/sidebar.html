@@ -2,17 +2,20 @@
 <ul class="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion" id="accordionSidebar">
 
     <!-- Sidebar - Brand -->
-    <a class="sidebar-brand d-flex align-items-center justify-content-center" href="{% url 'web:dashboard_view' %}" aria-label="{% trans 'Jasmin Panel' %} - {% trans 'Dashboard' %}">
+    <a class="sidebar-brand d-flex align-items-center justify-content-center" href="{% if request.user.is_staff %}{% url 'web:dashboard_view' %}{% else %}{% url 'users:profile_view' %}{% endif %}" aria-label="{% trans 'Jasmin Panel' %}">
         <div class="sidebar-brand-icon"><img src="{% static 'assets/img/jasmin.svg' %}" alt="" width="36" height="36"></div>
         <div class="sidebar-brand-text mx-2">{% trans 'Jasmin Panel' %} <sup>{{ VERSION }}</sup></div>
     </a>
 
-    <!-- Divider -->
+    <li class="nav-item d-md-none text-right px-3">
+        <button class="btn btn-sm btn-outline-light" id="sidebar-close" type="button" aria-label="{% trans 'Close navigation' %}"><i class="fas fa-times" aria-hidden="true"></i></button>
+    </li>
+    {% if request.user.is_staff %}
     <li class="nav-item dashboard-menu">
         <a class="nav-link" href="{% url 'web:dashboard_view' %}"><i class="fas fa-fw fa-chart-pie"></i><span>{% trans 'Dashboard' %}</span></a>
     </li>
 
-    <div class="sidebar-heading">{% trans 'Connectors' %}</div>
+    <li class="sidebar-heading" role="presentation">{% trans 'Connectors' %}</li>
     <li class="nav-item smppccm-menu">
         <a class="nav-link" href="{% url 'web:smppccm_view' %}"><i class="fas fa-fw fa-network-wired"></i><span>{% trans 'SMPPCCM' %}</span></a>
     </li>
@@ -20,7 +23,7 @@
         <a class="nav-link" href="{% url 'web:httpccm_view' %}"><i class="fas fa-fw fa-globe"></i><span>{% trans 'HTTPCCM' %}</span></a>
     </li>
 
-    <div class="sidebar-heading">{% trans 'Accounts' %}</div>
+    <li class="sidebar-heading" role="presentation">{% trans 'Accounts' %}</li>
     <li class="nav-item users-menu">
         <a class="nav-link" href="{% url 'web:users_view' %}"><i class="fas fa-fw fa-user"></i><span>{% trans 'Users' %}</span></a>
     </li>
@@ -29,7 +32,7 @@
         <a class="nav-link" href="{% url 'web:groups_view' %}"><i class="fas fa-fw fa-users"></i><span>{% trans 'Groups' %}</span></a>
     </li>
 
-    <div class="sidebar-heading">{% trans 'Routing' %}</div>
+    <li class="sidebar-heading" role="presentation">{% trans 'Routing' %}</li>
     <li class="nav-item filters-menu">
         <a class="nav-link" href="{% url 'web:filters_view' %}"><i class="fas fa-fw fa-filter"></i><span>{% trans 'Filters' %}</span></a>
     </li>
@@ -42,19 +45,19 @@
         <a class="nav-link" href="{% url 'web:morouter_view' %}"><i class="fas fa-fw fa-cloud-upload-alt"></i><span>{% trans 'MO Router' %}</span></a>
     </li>
 
-    <div class="sidebar-heading">{% trans 'Messaging' %}</div>
+    <li class="sidebar-heading" role="presentation">{% trans 'Messaging' %}</li>
     <li class="nav-item send-sms-menu">
         <a class="nav-link" href="{% url 'web:send_message_view' %}"><i class="fas fa-fw fa-envelope"></i><span>{% trans 'Send SMS' %}</span></a>
     </li>
 
-    {% if perms.core.view_campaign %}
-    <li class="nav-item campaigns-menu">
-        <a class="nav-link" href="{% url 'admin:core_campaign_changelist' %}"><i class="fas fa-fw fa-bullhorn"></i><span>{% trans 'Campaigns' %}</span></a>
+    {% if perms.core.view_campaign or perms.core.change_campaign %}
+    <li class="nav-item campaigns-menu{% if request.resolver_match.url_name|slice:":8" == 'campaign' %} active{% endif %}">
+        <a class="nav-link" href="{% url 'web:campaign_list' %}"><i class="fas fa-fw fa-bullhorn"></i><span>{% trans 'Campaigns' %}</span></a>
     </li>
     {% endif %}
-    {% if perms.core.view_configsnapshot %}
-    <li class="nav-item snapshots-menu">
-        <a class="nav-link" href="{% url 'admin:core_configsnapshot_changelist' %}"><i class="fas fa-fw fa-history"></i><span>{% trans 'Config Snapshots' %}</span></a>
+    {% if perms.core.view_configsnapshot or perms.core.change_configsnapshot %}
+    <li class="nav-item snapshots-menu{% if request.resolver_match.url_name|slice:":8" == 'snapshot' %} active{% endif %}">
+        <a class="nav-link" href="{% url 'web:snapshot_list' %}"><i class="fas fa-fw fa-history"></i><span>{% trans 'Config Snapshots' %}</span></a>
     </li>
     {% endif %}
 
@@ -64,8 +67,15 @@
     </li>
     {% endif %}
 
-    <hr class="sidebar-divider d-none d-md-block">
-    <div class="text-center d-none d-md-inline">
-        <button class="rounded-circle border-0" id="sidebarToggle" aria-label="{% trans 'Collapse sidebar' %}"></button>
-    </div>
+    {% else %}
+    <li class="sidebar-heading" role="presentation">{% trans 'Account' %}</li>
+    <li class="nav-item"><a class="nav-link" href="{% url 'users:profile_view' %}"><i class="fas fa-fw fa-user"></i><span>{% trans 'Profile' %}</span></a></li>
+    <li class="nav-item"><a class="nav-link" href="{% url 'users:activity_log_view' %}"><i class="fas fa-fw fa-list"></i><span>{% trans 'Activity Log' %}</span></a></li>
+    {% endif %}
+
+    <li class="d-none d-md-block" role="separator"><hr class="sidebar-divider"></li>
+    <li class="text-center d-none d-md-block">
+        <button type="button" class="rounded-circle border-0" id="sidebarToggle" aria-label="{% trans 'Collapse sidebar' %}" aria-controls="accordionSidebar"></button>
+    </li>
 </ul>
+<button class="panel-nav-overlay" type="button" id="sidebar-overlay" tabindex="-1" aria-hidden="true" hidden></button>

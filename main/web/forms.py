@@ -1,4 +1,5 @@
 from django import forms
+from main.core.models import Campaign, ConfigSnapshot
 
 
 class SendMessageForm(forms.Form):
@@ -18,6 +19,29 @@ class SendMessageForm(forms.Form):
         help_text='MSISDN (to) field, it\'s represent the numbers, example: +1234567890'
     )
     text = forms.CharField(
-        label='Message', max_length=500, initial='test message', widget=forms.Textarea(),
+        label='Message', max_length=500, widget=forms.Textarea(),
         help_text='Message (content) field, it\'s represent the message content'
     )
+
+
+class CampaignForm(forms.ModelForm):
+    class Meta:
+        model = Campaign
+        fields = ('name', 'uid', 'source_addr', 'message', 'recipients', 'scheduled_at')
+        widgets = {
+            'message': forms.Textarea(attrs={'rows': 4}),
+            'recipients': forms.Textarea(attrs={'rows': 5}),
+            'scheduled_at': forms.DateTimeInput(format='%Y-%m-%dT%H:%M:%S', attrs={'type': 'datetime-local', 'step': '1'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-control'
+
+
+class ConfigSnapshotForm(forms.ModelForm):
+    class Meta:
+        model = ConfigSnapshot
+        fields = ('note',)
+        widgets = {'note': forms.TextInput(attrs={'class': 'form-control'})}

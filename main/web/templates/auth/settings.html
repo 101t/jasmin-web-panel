@@ -39,22 +39,48 @@
         </div>
     </div>
 
-    {% if request.user.is_staff %}
+    {% if request.user.is_staff or api_token %}
     <div class="card shadow mb-4 px-0">
         <div class="card-header py-3"><h4 class="mb-0">{% trans "REST API token" %}</h4></div>
         <div class="card-body">
-            <p>{% trans "Send it as" %} <code>Authorization: Token &lt;token&gt;</code> {% trans "instead of your password. Treat it like a password." %}</p>
-            {% if api_token %}
-                <p><code>{{ api_token.key }}</code> <small class="text-muted">{% trans "created" %} {{ api_token.created }}</small></p>
+            <p>{% trans "Set this header on HTTPS requests:" %} <code>Authorization: Token &lt;token&gt;</code></p>
+            {% if new_api_key %}
+            <div class="alert alert-success">
+                <p class="mb-2">{% trans "Copy this key now. It is shown only here. Any previous key has been revoked." %}</p>
+                <code class="text-break" id="new-api-key">{{ new_api_key }}</code>
+            </div>
             {% endif %}
-            <form method="post" class="d-inline">{% csrf_token %}
-                <input type="hidden" name="action" value="token_create">
-                <button type="submit" class="btn btn-primary">{% if api_token %}{% trans "Regenerate" %}{% else %}{% trans "Create token" %}{% endif %}</button>
-            </form>
             {% if api_token %}
-            <form method="post" class="d-inline">{% csrf_token %}
+            <p><span class="badge badge-success">{% trans "Active" %}</span> <small class="text-muted">{% trans "Created" %} {{ api_token.created }}</small></p>
+            {% endif %}
+            {% if request.user.is_staff %}
+            <details{% if not api_token %} open{% endif %} class="mb-3">
+                <summary class="mb-2">{% if api_token %}{% trans "Rotate API key" %}{% else %}{% trans "Create API key" %}{% endif %}</summary>
+                <form method="post" action="{% url 'users:settings_view' %}" class="mt-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="token_create">
+                    {% if api_token %}<p class="small text-muted">{% trans "Rotation immediately revokes the current key." %}</p>{% endif %}
+                    <div class="form-row">
+                        <div class="form-group col-sm-5">
+                            <label for="api-current-password">{% trans "Current password" %}</label>
+                            <input type="password" name="current_password" id="api-current-password" class="form-control" autocomplete="current-password" required>
+                        </div>
+                        {% if request.user.totp_secret %}
+                        <div class="form-group col-sm-5">
+                            <label for="api-otp">{% trans "Fresh authenticator code" %}</label>
+                            <input type="text" name="otp" id="api-otp" class="form-control" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-primary">{% if api_token %}{% trans "Rotate key" %}{% else %}{% trans "Create key" %}{% endif %}</button>
+                </form>
+            </details>
+            {% endif %}
+            {% if api_token %}
+            <form method="post" action="{% url 'users:settings_view' %}">
+                {% csrf_token %}
                 <input type="hidden" name="action" value="token_revoke">
-                <button type="submit" class="btn btn-outline-danger">{% trans "Revoke" %}</button>
+                <button type="submit" class="btn btn-outline-danger">{% trans "Revoke key" %}</button>
             </form>
             {% endif %}
         </div>

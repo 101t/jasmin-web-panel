@@ -12,10 +12,9 @@ from django.contrib.auth.models import Group
 from django.core.cache import cache
 from django.urls import reverse
 from django.utils import timezone
-from rest_framework.authtoken.models import Token
 
 from main.core import middleware
-from main.core.models import ActivityLog, Campaign, ConfigSnapshot, EmailServer
+from main.core.models import ActivityLog, APIToken, Campaign, ConfigSnapshot, EmailServer
 from main.core.tasks import campaigns as campaign_tasks
 from main.users import totp
 
@@ -144,8 +143,8 @@ class TestJourney:
         assert client.get(reverse('web:users_view')).status_code in (302, 403)
         for endpoint in MANAGE_ENDPOINTS:
             assert client.post(reverse('web:%s_view_manage' % endpoint), {'s': 'list'}, **AJAX).status_code == 403
-        client.post(reverse('users:settings_view'), {'action': 'token_create'})
-        assert not Token.objects.filter(user=member).exists()  # API tokens are for staff
+        client.post(reverse('users:settings_view'), {'action': 'token_create', 'current_password': PASSWORD})
+        assert not APIToken.objects.filter(user=member).exists()  # API tokens are for staff
         assert client.get(reverse('api:groups_list')).status_code == 403
 
     def test_sign_in_ignores_offsite_next(self, client, admin_user):
@@ -262,7 +261,7 @@ class TestViewerEverywhere:
 
     def test_viewer_api_reads_but_cannot_write_by_any_method(self, client, viewer, monkeypatch):
         monkeypatch.setattr('main.api.views.groups.Groups', _Fake)
-        auth = {'HTTP_AUTHORIZATION': 'Token %s' % Token.objects.create(user=viewer).key}
+        auth = {'HTTP_AUTHORIZATION': 'Token %s' % APIToken.rotate(viewer)}
         assert client.get(reverse('api:groups_list'), **auth).status_code == 200
         detail = reverse('api:groups_detail', args=['g1'])
         for method in ('post', 'put', 'patch', 'delete'):
@@ -281,7 +280,7 @@ class TestViewerEverywhere:
 class TestApiAuditLog:
     def test_token_write_is_logged_with_secrets_redacted(self, client, admin_user, sync_audit, monkeypatch):
         monkeypatch.setattr('main.api.views.groups.Groups', _Fake)
-        auth = {'HTTP_AUTHORIZATION': 'Token %s' % Token.objects.create(user=admin_user).key}
+        auth = {'HTTP_AUTHORIZATION': 'Token %s' % APIToken.rotate(admin_user)}
         client.post(reverse('api:groups_list'), data=json.dumps({'gid': 'g1', 'password': 'hunter2'}),
                     content_type='application/json', HTTP_USER_AGENT='curl/8', **auth)
         log = ActivityLog.objects.get()
@@ -291,7 +290,7 @@ class TestApiAuditLog:
 
     def test_nested_and_list_payload_secrets_are_redacted(self, client, admin_user, sync_audit, monkeypatch):
         monkeypatch.setattr('main.api.views.groups.Groups', _Fake)
-        auth = {'HTTP_AUTHORIZATION': 'Token %s' % Token.objects.create(user=admin_user).key}
+        auth = {'HTTP_AUTHORIZATION': 'Token %s' % APIToken.rotate(admin_user)}
         for payload in ({'user': {'uid': 'u1', 'password': 'hunter2'}}, [{'uid': 'u1', 'password': 'hunter2'}]):
             client.post(reverse('api:groups_list'), data=json.dumps(payload), content_type='application/json', **auth)
         assert ActivityLog.objects.count() == 2

@@ -1,0 +1,3 @@
+<span class="badge {% if campaign.status == 'done' %}badge-success{% elif campaign.status == 'sending' %}badge-info{% elif campaign.status == 'scheduled' %}badge-primary{% else %}badge-secondary{% endif %}">
+    {{ campaign.get_status_display }}
+</span>

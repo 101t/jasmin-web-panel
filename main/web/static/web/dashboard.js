@@ -1,239 +1,182 @@
-(function($){
-    //var csrfmiddlewaretoken = document.getElementsByName('csrfmiddlewaretoken')[0].value;
-    
-    // Gateway state check
-    var gw_state = function() {
-		$.ajax({
-			type: "GET",
-			url: window.location.pathname + 'manage/',
-			data: {s: 'gw_state'},
-			beforeSend: function(){},
-			success: function(data){
-			    // The badge below shows the state; only interrupt the user when something is wrong.
-			    if (!data.status) {
-			        toastr.warning(data["message"]);
-			    }
-                $("#binding_status").removeClass("is-up is-down").addClass(data.status ? 'is-up' : 'is-down');
-                $("#binding_status_text").text(data.message);
-			},
-			error: function(jqXHR, textStatus, errorThrown){
-				$("#binding_status").removeClass("is-up").addClass("is-down");
-				$("#binding_status_text").text(global_trans.requestFailed);
-				showAjaxError(jqXHR);
-			}
-		});
-    }
-    gw_state();
-    
-    // Chart.js Configuration
-    var timelineChart = null;
-    var donutChart = null;
-    var currentGrouping = 'daily';
-    var lastTimeline = null;
+(function ($) {
+    'use strict';
 
-    // Colours come from theme.css tokens so charts follow light/dark mode.
-    function cssVar(name) {
-        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    const dashboardText = document.getElementById('dashboard').dataset;
+    const endpoint = dashboardText.manageUrl;
+    const gateway = document.getElementById('binding_status');
+    const gatewayStatus = document.getElementById('binding_status_text');
+    const gatewayDetail = document.getElementById('gateway-detail');
+    const refresh = document.getElementById('gateway-refresh');
+
+    function setGatewayState(state, label, detail = '') {
+        gateway.dataset.state = state;
+        gateway.classList.toggle('is-up', state === 'up');
+        gateway.classList.toggle('is-down', state === 'down');
+        gatewayStatus.textContent = label;
+        gatewayDetail.textContent = detail;
+        gatewayDetail.hidden = !detail;
     }
-    function applyChartTheme() {
-        Chart.defaults.color = cssVar('--muted');
-        Chart.defaults.borderColor = cssVar('--border');
-        Chart.defaults.font.family = cssVar('--font');
+
+    function checkGateway() {
+        refresh.disabled = true;
+        setGatewayState('checking', dashboardText.checking);
+        $.ajax({ url: endpoint, data: {s: 'gw_state'}, dataType: 'json' })
+            .done(data => {
+                if (data.status) setGatewayState('up', dashboardText.reachable);
+                else setGatewayState('down', dashboardText.unreachable, data.message);
+            })
+            .fail(xhr => {
+                setGatewayState('down', dashboardText.checkFailed, ajaxErrorMessage(xhr));
+                if (xhr.status === 401) showAjaxError(xhr);
+            })
+            .always(() => { refresh.disabled = false; });
     }
-    applyChartTheme();
-    
-    // Initialize Timeline Chart
-    function initTimelineChart(labels, successData, failedData) {
-        var ctx = document.getElementById('timelineChart');
-        if (!ctx) return;
-        lastTimeline = [labels, successData, failedData];
-        
-        // Destroy existing chart if exists
-        if (timelineChart) {
-            timelineChart.destroy();
-        }
-        
-        timelineChart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: labels,
-                datasets: [
-                    {
-                        label: 'Success',
-                        data: successData,
-                        borderColor: cssVar('--chart-success'),
-                        backgroundColor: cssVar('--chart-success') + '1f',
-                        borderWidth: 2,
-                        tension: 0.4,
-                        fill: true,
-                        pointRadius: 3,
-                        pointHoverRadius: 5
-                    },
-                    {
-                        label: 'Failed',
-                        data: failedData,
-                        borderColor: cssVar('--chart-danger'),
-                        backgroundColor: cssVar('--chart-danger') + '1f',
-                        borderWidth: 2,
-                        tension: 0.4,
-                        fill: true,
-                        pointRadius: 3,
-                        pointHoverRadius: 5
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                interaction: {
-                    mode: 'index',
-                    intersect: false
-                },
-                plugins: {
-                    legend: {
-                        display: true,
-                        position: 'top'
-                    },
-                    tooltip: {
-                        callbacks: {
-                            label: function(context) {
-                                return context.dataset.label + ': ' + context.parsed.y.toLocaleString();
-                            }
-                        }
-                    }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            callback: function(value) {
-                                return value.toLocaleString();
-                            }
-                        }
-                    },
-                    x: {
-                        grid: {
-                            display: false
-                        }
-                    }
-                }
-            }
+
+    refresh.addEventListener('click', checkGateway);
+    checkGateway();
+
+    const stats = JSON.parse(document.getElementById('submission-counts').textContent);
+    if (stats.total) {
+        const ring = document.getElementById('status-ring');
+        ring.style.setProperty('--success-end', `${stats.success / stats.total * 100}%`);
+        ring.style.setProperty('--failed-end', `${(stats.success + stats.failed) / stats.total * 100}%`);
+        ring.classList.add('has-counts');
+    }
+
+    const chart = document.getElementById('timeline-chart');
+    const plot = document.getElementById('timeline-plot');
+    const canvas = document.getElementById('timeline-canvas');
+    const ticks = document.getElementById('timeline-ticks');
+    const dates = document.getElementById('timeline-dates');
+    const empty = document.getElementById('timeline-empty');
+    const details = document.getElementById('timeline-data');
+    const table = details.querySelector('tbody');
+    const error = document.getElementById('timeline-error');
+    const buttons = [...document.querySelectorAll('[data-grouping]')];
+    const range = document.getElementById('timeline-range');
+    const locale = document.documentElement.lang;
+    const count = new Intl.NumberFormat(locale);
+    const series = ['success', 'failed', 'unknown'];
+    const chartDate = new Intl.DateTimeFormat(locale, {month: 'short', day: 'numeric', timeZone: 'UTC'});
+    const chartMonth = new Intl.DateTimeFormat(locale, {month: 'short', year: 'numeric', timeZone: 'UTC'});
+
+    function axisDate(label, grouping) {
+        if (grouping === 'daily') return chartDate.format(new Date(label));
+        if (grouping === 'monthly') return chartMonth.format(new Date(`${label}-01`));
+        return label;
+    }
+
+    function addText(parent, tag, value) {
+        const element = document.createElement(tag);
+        element.textContent = value;
+        parent.append(element);
+        return element;
+    }
+
+    let graph;
+    function drawTimeline() {
+        if (!graph) return;
+        const {data, maximum} = graph;
+        const {width, height} = canvas.getBoundingClientRect();
+        if (!width || !height) return;
+        const ratio = window.devicePixelRatio || 1;
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+
+        const context = canvas.getContext('2d');
+        context.scale(ratio, ratio);
+        const colors = getComputedStyle(document.documentElement);
+        const variable = {success: '--chart-success', failed: '--chart-danger', unknown: '--chart-neutral'};
+        series.forEach(name => {
+            if (!data[name].some(Boolean)) return;
+            const points = data[name].map((value, index) => [
+                (index + .5) * width / data.labels.length,
+                height - value / maximum * (height - 4) - 2,
+            ]);
+            context.strokeStyle = colors.getPropertyValue(variable[name]).trim();
+            context.fillStyle = context.strokeStyle;
+            context.lineWidth = 2;
+            context.beginPath();
+            context.moveTo(...points[0]);
+            points.slice(1).forEach(point => context.lineTo(...point));
+            context.stroke();
+            points.forEach(([x, y]) => {
+                context.beginPath();
+                context.arc(x, y, 2, 0, 2 * Math.PI);
+                context.fill();
+            });
         });
     }
-    
-    // Initialize Donut Chart
-    function initDonutChart(successCount, failedCount, unknownCount) {
-        var ctx = document.getElementById('donutChart');
-        if (!ctx) return;
-        
-        // Destroy existing chart if exists
-        if (donutChart) {
-            donutChart.destroy();
-        }
-        
-        donutChart = new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-                labels: ['Success', 'Failed', 'Unknown'],
-                datasets: [{
-                    data: [successCount, failedCount, unknownCount],
-                    backgroundColor: [
-                        cssVar('--chart-success'),
-                        cssVar('--chart-danger'),
-                        cssVar('--chart-neutral')
-                    ],
-                    borderWidth: 0,
-                    hoverOffset: 4
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        display: false  // counts are listed under the chart
-                    },
-                    tooltip: {
-                        callbacks: {
-                            label: function(context) {
-                                var label = context.label || '';
-                                var value = context.parsed || 0;
-                                var total = context.dataset.data.reduce((a, b) => a + b, 0);
-                                var percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
-                                return label + ': ' + value.toLocaleString() + ' (' + percentage + '%)';
-                            }
-                        }
-                    }
-                }
+
+    new ResizeObserver(drawTimeline).observe(canvas);
+    $(document).on('themechange', drawTimeline);
+
+    function renderTimeline(data, grouping) {
+        const peak = Math.max(0, ...series.flatMap(name => data[name]));
+        const magnitude = 10 ** Math.floor(Math.log10(Math.max(1, peak / 4)));
+        const step = peak ? Math.ceil(peak / (4 * magnitude)) * magnitude : 1;
+
+        plot.replaceChildren();
+        ticks.replaceChildren();
+        dates.replaceChildren();
+        table.replaceChildren();
+        empty.hidden = peak > 0;
+        details.hidden = peak === 0;
+        chart.classList.toggle('is-empty', peak === 0);
+
+        for (let level = 4; level >= 0; level--) addText(ticks, 'span', peak ? count.format(level * step) : '');
+
+        data.labels.forEach((label, index) => {
+            const column = document.createElement('div');
+            column.className = 'chart-column';
+            const values = series.map(name => count.format(data[name][index]));
+            column.title = [label, ...series.map((name, i) => `${dashboardText[name]}: ${values[i]}`)].join('\n');
+            plot.append(column);
+
+            if (peak) {
+                const row = document.createElement('tr');
+                addText(row, 'th', label).scope = 'row';
+                values.forEach(value => addText(row, 'td', value));
+                table.append(row);
             }
         });
+
+        const labelIndexes = [0, Math.floor((data.labels.length - 1) / 2), data.labels.length - 1];
+        labelIndexes.forEach(index => addText(dates, 'span', axisDate(data.labels[index], grouping)));
+        graph = {data, maximum: 4 * step};
+        drawTimeline();
     }
-    
-    // Load timeline data based on grouping
-    function loadTimelineData(grouping) {
+
+    renderTimeline(JSON.parse(document.getElementById('initial-timeline').textContent), 'daily');
+
+    buttons.forEach(button => button.addEventListener('click', () => {
+        if (chart.dataset.loading) return;
+        const grouping = button.dataset.grouping;
+        const active = buttons.find(item => item.classList.contains('active'));
+        if (active === button && error.hidden) return;
+
+        error.hidden = true;
+        chart.setAttribute('aria-busy', 'true');
+        buttons.forEach(item => item.setAttribute('aria-disabled', 'true'));
         $.ajax({
-            type: "GET",
-            url: window.location.pathname + 'manage/',
-            data: {
-                s: 'submit_log_timeline',
-                grouping: grouping
-            },
-            beforeSend: function() {
-                // Show loading state
-                $('.grouping-buttons button').prop('disabled', true);
-            },
-            success: function(data) {
-                if (data.status === 'success') {
-                    initTimelineChart(data.labels, data.success, data.failed);
-                    currentGrouping = grouping;
-                }
-            },
-            error: function(jqXHR, textStatus, errorThrown) {
-                console.error('Failed to load timeline data:', errorThrown);
-            },
-            complete: function() {
-                $('.grouping-buttons button').prop('disabled', false);
-            }
+            url: endpoint,
+            data: {s: 'submit_log_timeline', grouping},
+            dataType: 'json',
+            beforeSend: () => { chart.dataset.loading = 'true'; }
+        }).done(data => {
+            renderTimeline(data, grouping);
+            active.classList.remove('active');
+            active.setAttribute('aria-pressed', 'false');
+            button.classList.add('active');
+            button.setAttribute('aria-pressed', 'true');
+            range.textContent = button.dataset.range;
+        }).fail(xhr => {
+            error.hidden = false;
+            if (xhr.status === 401) showAjaxError(xhr);
+        }).always(() => {
+            chart.removeAttribute('data-loading');
+            chart.setAttribute('aria-busy', 'false');
+            buttons.forEach(item => item.removeAttribute('aria-disabled'));
         });
-    }
-    
-    // Initialize charts with data from Django
-    if (typeof chartData !== 'undefined') {
-        // Initialize timeline chart with initial data
-        initTimelineChart(
-            chartData.timeline.labels,
-            chartData.timeline.success,
-            chartData.timeline.failed
-        );
-        
-        // Initialize donut chart
-        initDonutChart(
-            chartData.donut.success,
-            chartData.donut.failed,
-            chartData.donut.unknown
-        );
-    }
-    
-    // Grouping button click handlers
-    $('.grouping-buttons button').on('click', function() {
-        var grouping = $(this).data('grouping');
-        
-        // Update button states
-        $('.grouping-buttons button').removeClass('active');
-        $(this).addClass('active');
-        
-        // Load new data
-        loadTimelineData(grouping);
-    });
-
-    $(document).on('themechange', function() {
-        applyChartTheme();
-        if (lastTimeline) initTimelineChart.apply(null, lastTimeline);
-        if (typeof chartData !== 'undefined') {
-            initDonutChart(chartData.donut.success, chartData.donut.failed, chartData.donut.unknown);
-        }
-    });
-
-    $("li.nav-item.dashboard-menu").addClass("active");
-    
+    }));
 })(jQuery);

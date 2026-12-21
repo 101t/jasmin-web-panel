@@ -1,4 +1,5 @@
 from .activity_log import *
+from .api_token import *
 from .adminsite import *
 from .currency import *
 from .emailserver import *

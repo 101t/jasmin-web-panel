@@ -15,7 +15,8 @@ from django.core.exceptions import PermissionDenied
 @staff_required
 def send_message_view(request):
     form = SendMessageForm()
-    if request.method == 'POST' and is_read_only(request.user):
+    read_only = is_read_only(request.user)
+    if request.method == 'POST' and read_only:
         raise PermissionDenied('Your account has read-only access.')
     if request.method == 'POST':
         send_type = request.POST.get('send_type')
@@ -76,7 +77,7 @@ def send_message_view(request):
             return redirect(reverse('web:send_message_view'))
         else:
             display_form_validations(form=form, request=request)
-    return render(request, 'web/content/send_message.html', {'form': form})
+    return render(request, 'web/content/send_message.html', {'form': form, 'read_only': read_only})
 
 
 @require_post_ajax

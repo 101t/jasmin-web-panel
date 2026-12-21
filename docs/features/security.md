@@ -40,14 +40,20 @@ migrations.
 
 ## API tokens
 
-Staff can create a personal REST API token on the **Settings** page and use it instead of their password:
+Staff can create one personal REST API key in **Settings**. Confirm your password and, if two-factor sign-in is enabled,
+enter a fresh authenticator code. Copy the key from the creation response and store it in your client’s secret store. The
+panel stores a SHA-256 digest and shows the full key only at creation or rotation.
 
 ```bash
-curl -H "Authorization: Token 9944b09199c62bcf9418ad846dd0e4bbdfc6ee4b" http://localhost:8999/api/groups/
+curl -H "Authorization: Token ${JASMIN_PANEL_API_TOKEN}" https://panel.example.com/api/groups/
 ```
 
-Regenerating the token disables the previous one; **Revoke** disables it immediately. Prefer tokens over Basic
-authentication: they can be revoked without changing the password, and two-factor sign-in does not apply to the API.
+**Rotate key** replaces your current key. **Revoke key** invalidates it for subsequent requests. Administrators can revoke
+keys from **REST API tokens** in Django admin. Accounts with two-factor sign-in enabled use a token for non-session API
+access. Serve the panel over HTTPS in production and enable the panel’s `HTTPS_ONLY=True` option behind a trusted TLS proxy.
+
+The upgrade migrates existing keys to hash-only storage while preserving the credentials already held by clients. Older
+database backups may contain plaintext keys. Rotate a key if it may have been exposed.
 
 ## Audit trail
 

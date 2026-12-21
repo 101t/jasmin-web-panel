@@ -1,0 +1,10 @@
+{% load i18n %}
+<dialog id="page-search" class="page-search modal-content p-3" aria-labelledby="page-search-title">
+    <form method="dialog" class="d-flex align-items-center justify-content-between mb-2">
+        <h2 class="h6 m-0" id="page-search-title">{% trans 'Find a page' %}</h2>
+        <button class="close" type="submit" aria-label="{% trans 'Close search' %}">&times;</button>
+    </form>
+    <input type="search" id="page-search-input" class="form-control" placeholder="{% trans 'Search pages' %}" aria-label="{% trans 'Search pages' %}">
+    <ul class="page-search-results"></ul>
+    <p class="page-search-empty text-muted mt-2 mb-0" role="status" hidden>{% trans 'No matching pages.' %}</p>
+</dialog>

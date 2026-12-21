@@ -1,0 +1,80 @@
+{% extends "web/base.html" %}
+{% load i18n %}
+{% block title %}{{ campaign.name }} · {% trans "Campaigns" %}{% endblock title %}
+{% block content %}
+<a href="{% url 'web:campaign_list' %}" class="btn btn-light btn-sm mb-3"><i class="fas fa-arrow-left mr-1" aria-hidden="true"></i>{% trans "Campaigns" %}</a>
+<div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+    <h1 class="h3 text-gray-800 mb-1">{{ campaign.name }}</h1>
+    <div>
+        {% if cancellable %}
+        <a href="{% url 'web:campaign_detail' campaign.pk %}" class="btn btn-secondary btn-sm my-1"><i class="fas fa-sync-alt mr-1" aria-hidden="true"></i>{% trans "Refresh status" %}</a>
+        {% endif %}
+        {% if scheduled and perms.core.change_campaign and not read_only %}
+        <a href="{% url 'web:campaign_edit' campaign.pk %}" class="btn btn-primary btn-sm my-1">{% trans "Edit campaign" %}</a>
+        {% endif %}
+    </div>
+</div>
+{% include "web/includes/message.html" %}
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <section class="card shadow h-100" aria-labelledby="campaign-summary">
+            <div class="card-header py-3"><h2 class="h6 m-0 font-weight-bold text-primary" id="campaign-summary">{% trans "Campaign details" %}</h2></div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">{% trans "Status" %}</dt>
+                    <dd class="col-sm-8">{% include "web/management/campaign_status.html" %}</dd>
+                    <dt class="col-sm-4">{% trans "Send at" %}</dt>
+                    <dd class="col-sm-8">{% if campaign.scheduled_at %}{{ campaign.scheduled_at }}{% else %}{% trans "As soon as possible" %}{% endif %}</dd>
+                    <dt class="col-sm-4">{% trans "Sender" %}</dt>
+                    <dd class="col-sm-8">{{ campaign.source_addr }}</dd>
+                    <dt class="col-sm-4">{% trans "Gateway user" %}</dt>
+                    <dd class="col-sm-8">{% if campaign.uid %}{{ campaign.uid }}{% else %}{% trans "Default credentials" %}{% endif %}</dd>
+                    <dt class="col-sm-4">{% trans "Created by" %}</dt>
+                    <dd class="col-sm-8">{{ campaign.created_by.username|default:"—" }}</dd>
+                </dl>
+                <h3 class="h6 font-weight-bold mt-2">{% trans "Message" %}</h3>
+                <p class="message-preview">{{ campaign.message }}</p>
+                <details>
+                    <summary>{% trans "Recipient list" %} ({{ recipient_count }})</summary>
+                    <pre class="panel-diff mt-2 mb-0">{{ campaign.recipients }}</pre>
+                </details>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-6 mb-4">
+        <section class="card shadow" aria-labelledby="campaign-progress">
+            <div class="card-header py-3"><h2 class="h6 m-0 font-weight-bold text-primary" id="campaign-progress">{% trans "Delivery progress" %}</h2></div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-8">{% trans "Recipients" %}</dt><dd class="col-4">{{ recipient_count }}</dd>
+                    <dt class="col-8">{% trans "Sent" %}</dt><dd class="col-4">{{ campaign.sent }}</dd>
+                    <dt class="col-8">{% trans "Failed" %}</dt><dd class="col-4">{{ campaign.failed }}</dd>
+                </dl>
+                {% if campaign.last_error %}
+                <h3 class="h6 font-weight-bold">{% trans "Last error" %}</h3>
+                <p class="text-danger message-preview mb-0">{{ campaign.last_error }}</p>
+                {% endif %}
+            </div>
+        </section>
+        {% if cancellable and perms.core.change_campaign and not read_only %}
+        <details class="card shadow mt-3">
+            <summary class="card-header text-danger">{% trans "Cancel campaign" %}</summary>
+            <form class="card-body" method="post">
+                {% csrf_token %}
+                <p>{% trans "A scheduled campaign will be stopped. A campaign already sending may finish its current batch." %}</p>
+                <button type="submit" class="btn btn-danger btn-sm" name="action" value="cancel">{% trans "Confirm cancellation" %}</button>
+            </form>
+        </details>
+        {% elif not cancellable and perms.core.delete_campaign and not read_only %}
+        <details class="card shadow mt-3">
+            <summary class="card-header text-danger">{% trans "Delete campaign" %}</summary>
+            <form class="card-body" method="post">
+                {% csrf_token %}
+                <p>{% trans "Permanently delete this campaign and its progress history?" %}</p>
+                <button type="submit" class="btn btn-danger btn-sm" name="action" value="delete">{% trans "Confirm deletion" %}</button>
+            </form>
+        </details>
+        {% endif %}
+    </div>
+</div>
+{% endblock content %}

@@ -1,9 +1,14 @@
 """
 Tests for web views (dashboard, submit_logs).
 """
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from django.urls import reverse
 from django.contrib.auth import get_user_model
+from django.utils import timezone
+
+from main.core.models import SubmitLog
 
 User = get_user_model()
 
@@ -82,6 +87,33 @@ class TestGlobalManageView:
         assert response.status_code == 200
         data = response.json()
         assert 'status' in data
+
+    @pytest.mark.parametrize(('grouping', 'size', 'last'), [
+        ('daily', 30, '2026-01-05'),
+        ('weekly', 12, '2026-W02'),
+        ('monthly', 12, '2026-01'),
+        ('yearly', 3, '2026'),
+    ])
+    def test_timeline_has_empty_buckets_and_counts_every_status(self, auth_client, monkeypatch, grouping, size, last):
+        now = datetime(2026, 1, 5, 12, tzinfo=UTC)
+        monkeypatch.setattr(timezone, 'now', lambda: now)
+        SubmitLog.objects.bulk_create([
+            SubmitLog(msgid=status, destination_addr='15550000001', status=status, uid='test-user',
+                      created_at=now - timedelta(hours=1), status_at=now)
+            for status in ['ESME_ROK', 'ESME_RDELIVERYFAILURE', 'OTHER']
+        ])
+
+        with timezone.override('UTC'):
+            response = auth_client.get(reverse('web:global_manage'),
+                                       {'s': 'submit_log_timeline', 'grouping': grouping},
+                                       HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+
+        assert response.status_code == 200
+        data = response.json()
+        assert len(data['labels']) == size
+        assert data['labels'][-1] == last
+        for name in ('success', 'failed', 'unknown'):
+            assert data[name] == [0] * (size - 1) + [1]
 
 
 @pytest.mark.django_db

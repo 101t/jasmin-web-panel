@@ -1,0 +1,16 @@
+{% extends "web/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Delete snapshot" %}{% endblock title %}
+{% block content %}
+<h1 class="h3 text-gray-800">{% trans "Delete snapshot" %}</h1>
+<div class="card shadow mb-4">
+    <div class="card-body">
+        <p>{% blocktrans with name=snapshot.name %}Delete the panel’s record for {{ name }}? The saved profile stays on the Jasmin gateway.{% endblocktrans %}</p>
+        <form method="post" action="{% url 'web:snapshot_detail' snapshot.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger" name="action" value="delete">{% trans "Delete snapshot" %}</button>
+            <a href="{% url 'web:snapshot_detail' snapshot.pk %}" class="btn btn-secondary">{% trans "Cancel" %}</a>
+        </form>
+    </div>
+</div>
+{% endblock content %}

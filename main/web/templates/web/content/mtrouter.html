@@ -35,21 +35,33 @@
         </div>
     </div>
 </div>
-<div class="card shadow mb-4">
-    <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">{% trans "Route simulator" %}</h6></div>
+<div class="card shadow mb-4" id="route-simulator">
+    <div class="card-header py-3"><h2 class="h6 m-0 font-weight-bold">{% trans "Route simulator" %}</h2></div>
     <div class="card-body">
-        <p><small class="text-muted">{% trans "Which MT route would carry this message? Nothing is sent. Date, time and EvalPy filters cannot be judged here and are reported as unknown." %}</small></p>
+        <p><small class="text-muted">{% trans "Preview the outbound route for a test message. Date, time, and EvalPy filters are reported as unknown." %}</small></p>
         <form id="simulate_form" action="{% url 'web:mtrouter_view_manage' %}" method="post">{% csrf_token %}
             <input type="hidden" name="s" value="simulate">
             <div class="form-row">
-                <div class="col-md-2 mb-2"><input name="uid" class="form-control form-control-sm" placeholder="{% trans 'User (uid)' %}" aria-label="{% trans 'User (uid)' %}"></div>
-                <div class="col-md-2 mb-2"><input name="gid" class="form-control form-control-sm" placeholder="{% trans 'Group (gid, optional)' %}" aria-label="{% trans 'Group (gid, optional)' %}"></div>
-                <div class="col-md-2 mb-2"><input name="source_addr" class="form-control form-control-sm" placeholder="{% trans 'From' %}" aria-label="{% trans 'From' %}"></div>
-                <div class="col-md-2 mb-2"><input name="destination_addr" class="form-control form-control-sm" required placeholder="{% trans 'To' %}" aria-label="{% trans 'To' %}"></div>
-                <div class="col-md-2 mb-2"><input name="tags" class="form-control form-control-sm" placeholder="{% trans 'Tags (comma separated)' %}" aria-label="{% trans 'Tags (comma separated)' %}"></div>
-                <div class="col-md-2 mb-2"><button type="submit" class="btn btn-primary btn-sm btn-block">{% trans "Simulate" %}</button></div>
+                <label class="col-sm-6 col-lg-4">{% trans "Recipient" %}
+                    <input name="destination_addr" class="form-control form-control-sm" placeholder="+1234567890" required>
+                </label>
+                <label class="col-sm-6 col-lg-4">{% trans "Sender" %}
+                    <input name="source_addr" class="form-control form-control-sm">
+                </label>
+                <label class="col-sm-6 col-lg-4">{% trans "User ID" %}
+                    <input name="uid" class="form-control form-control-sm">
+                </label>
+                <label class="col-sm-6 col-lg-4">{% trans "Group ID" %}
+                    <input name="gid" class="form-control form-control-sm">
+                </label>
+                <label class="col-sm-6 col-lg-4">{% trans "Tags" %}
+                    <input name="tags" class="form-control form-control-sm" placeholder="{% trans 'Comma-separated' %}">
+                </label>
+                <label class="col-sm-6 col-lg-4">{% trans "Message text" %}
+                    <input name="short_message" class="form-control form-control-sm">
+                </label>
             </div>
-            <input name="short_message" class="form-control form-control-sm mb-2" placeholder="{% trans 'Message text' %}" aria-label="{% trans 'Message text' %}">
+            <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-flask mr-1" aria-hidden="true"></i> {% trans "Simulate route" %}</button>
         </form>
         <div id="simulate_result" aria-live="polite"></div>
     </div>

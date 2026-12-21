@@ -10,8 +10,8 @@ Open `/api/` in a browser while signed in to explore the endpoints interactively
 Use a staff account of the panel, with one of:
 
 - **Token authentication** (recommended): create a token on the **Settings** page, then
-  `curl -H "Authorization: Token <token>" http://localhost:8999/api/groups/`
-- **Basic authentication**: `curl -u admin:secret http://localhost:8999/api/groups/`
+  `curl -H "Authorization: Token <token>" https://panel.example.com/api/groups/`
+- **Basic authentication** (accounts without two-factor sign-in): `curl -u admin:secret https://panel.example.com/api/groups/`
 - **Session authentication**: requests from a browser that is signed in to the panel.
 
 Staff in the **Viewer** group can only use `GET` (see [Security](security.md#roles)). Every change made through the API
@@ -42,7 +42,7 @@ Errors always have the same shape:
 `GET /api/health_check` needs no authentication; use it for load balancer and container health checks.
 
 ```json
-{"version": "3.2.1", "status": "ok"}
+{"version": "3.2.2", "status": "ok"}
 ```
 
 ## Groups

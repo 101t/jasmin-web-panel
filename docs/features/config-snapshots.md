@@ -7,24 +7,28 @@ Open **Config Snapshots** in the sidebar (superusers; other staff need the *view
 
 ## Take a snapshot
 
-Choose **Add Config Snapshot**, write a note such as *before moving France to the new SMSC*, and save. The panel asks
+Choose **Take snapshot**, add an optional note, and confirm. The panel asks
 Jasmin to save its running configuration under a new profile (`persist -p snapYYYYMMDDHHMMSS`) and keeps a copy of the
 jcli listings for comparisons.
 
 ## See what changed
 
-Open a snapshot to see two comparisons:
+Open a snapshot to see its changes. Select **Compare with live configuration** to load the live comparison.
 
 - **Changes since the previous snapshot**: what changed between the two snapshots.
 - **What restoring would change (live → snapshot)**: the difference between the gateway now and this snapshot.
 
 ## Restore
 
-Select one snapshot in the list and run the action **Restore the selected snapshot into Jasmin**. The panel first
-takes a snapshot of the live configuration (note: *Before restoring ...*), so a restore can itself be undone, then
-loads the snapshot (`load -p`) and persists it so it survives a Jasmin restart.
+Open the snapshot, expand **Restore snapshot**, and select **Confirm restore**. The panel first saves the live configuration
+as a backup with the note *Before restoring …*. It then loads the selected snapshot and persists it across a Jasmin restart.
 
 !!! note
     The snapshot profiles live in Jasmin's configuration store (`/etc/jasmin/store` in the Jasmin container). Keep
     that volume, otherwise snapshots still show their changes but can no longer be restored. Balances and SMS counts
     are part of the user configuration: restoring an old snapshot puts back the balances of that time.
+
+## Delete a snapshot
+
+Select **Delete** in the snapshot list or **Delete snapshot** in its details, then confirm. This removes the panel record and
+its comparison data. The saved profile stays in Jasmin’s configuration store.

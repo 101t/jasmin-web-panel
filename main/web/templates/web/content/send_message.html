@@ -1,51 +1,88 @@
 {% extends "web/base.html" %}
 {% load static i18n %}
 {% block title %}{% trans "Send SMS" %}{% endblock title %}
-{% block extracss %}{% endblock extracss %}
 {% block content %}
 <h1 class="h3 mb-2 text-gray-800">{% trans "Send SMS" %}</h1>
-<div class="card shadow mb-4 col-6">
-    <div class="card-body">
-        {% include "web/includes/message.html" %}
-        <form action="{% url 'web:send_message_view' %}" method="post">{% csrf_token %}
-            <div class="form-group">
-                <label for="send_type">{{ form.send_type.label }}</label>
-                <select class="form-control select-control" name="send_type" id="send_type">
-                    <option value="smpp" {% if form.send_type.value == 'smpp' %}selected{% endif %}>SMPP</option>
-                    <option value="http" {% if form.send_type.value == 'http' %}selected{% endif %}>HTTP</option>
-                </select>
-                <small class="text-muted label-danger">{{ form.send_type.help_text }}</small>
+{% include "web/includes/message.html" %}
+{% if read_only %}
+<p class="alert alert-info">{% trans "Your account has read-only access." %}</p>
+{% endif %}
+<div class="row">
+    <div class="col-lg-7 mb-4">
+        <section class="card shadow" aria-labelledby="composer-title">
+            <div class="card-body">
+                <form action="{% url 'web:send_message_view' %}" method="post" id="sms-form"
+                      data-no-password="{% trans 'password unavailable' %}"
+                      data-loading-users="{% trans 'Loading gateway users…' %}"
+                      data-users-unavailable="{% trans 'Gateway users are unavailable.' %}"
+                      data-invalid-count="{% trans 'Shorten the message to the character limit.' %}"
+                      data-recipient="{% trans 'Recipient number' %}"
+                      data-sender="{% trans 'Sender' %}"
+                      data-message="{% trans 'Your message will appear here.' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <h2 class="h6 font-weight-bold" id="composer-title">{% trans "Message details" %}</h2>
+                    </div>
+                    <fieldset{% if read_only %} disabled{% endif %}>
+                        <div class="form-row">
+                            <div class="form-group col-sm-6">
+                                <label for="src_addr">{% trans "Sender" %}</label>
+                                <input class="form-control" type="text" id="src_addr" name="src_addr" value="{{ form.src_addr.value|default_if_none:'' }}" maxlength="20" required>
+                            </div>
+                            <div class="form-group col-sm-6">
+                                <label for="dst_addr">{% trans "Recipient" %}</label>
+                                <input class="form-control" type="tel" id="dst_addr" name="dst_addr" value="{{ form.dst_addr.value|default_if_none:'' }}" placeholder="+1234567890" autocomplete="off" maxlength="20" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="text">{% trans "Message" %}</label>
+                            <textarea class="form-control" id="text" name="text" rows="5" required
+                                      data-max-length="{{ form.text.field.max_length }}" aria-describedby="message-count"
+                                      placeholder="{% trans 'Write a message…' %}">{{ form.text.value|default_if_none:'' }}</textarea>
+                            <div class="text-right text-muted">
+                                <small id="message-count"><span id="character-count">0</span> / {{ form.text.field.max_length }} {% trans "characters" %}</small>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group col-sm-6">
+                                <label for="send_type">{% trans "Protocol" %}</label>
+                                <select class="form-control" name="send_type" id="send_type">
+                                    <option value="smpp" {% if form.send_type.value == 'smpp' %}selected{% endif %}>SMPP</option>
+                                    <option value="http" {% if form.send_type.value == 'http' %}selected{% endif %}>HTTP</option>
+                                </select>
+                            </div>
+                            <div class="form-group col-sm-6">
+                                <label for="user_uid">{% trans "Gateway user" %}</label>
+                                <select class="form-control" name="user_uid" id="user_uid" aria-describedby="user-options-status">
+                                    <option value="">{% trans "Default (environment credentials)" %}</option>
+                                    {% if form.user_uid.value %}
+                                    <option value="{{ form.user_uid.value }}" selected data-unverified>{{ form.user_uid.value }}</option>
+                                    {% endif %}
+                                </select>
+                                <small id="user-options-status" class="form-text text-muted" role="status"></small>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane mr-1" aria-hidden="true"></i> {% trans "Send SMS" %}</button>
+                        </div>
+                    </fieldset>
+                </form>
             </div>
-            <div class="form-group">
-                <label for="user_uid">{{ form.user_uid.label }}</label>
-                <select class="form-control" name="user_uid" id="user_uid">
-                    <option value="">{% trans "Default (Environment Credentials)" %}</option>
-                </select>
-                <small class="text-muted">{{ form.user_uid.help_text }}</small>
+        </section>
+    </div>
+
+    <div class="col-lg-5 mb-4">
+        <section class="card shadow" aria-labelledby="preview-title">
+            <div class="card-header py-3"><h2 id="preview-title" class="h6 m-0 font-weight-bold text-primary">{% trans "Message preview" %}</h2></div>
+            <div class="card-body" aria-hidden="true">
+                <p class="small mb-2">{% trans "To" %} <strong id="preview-recipient"></strong></p>
+                <p class="small text-muted mb-2" id="preview-sender"></p>
+                <p class="border rounded p-3 mb-0 message-preview" id="preview-message"></p>
             </div>
-            <div class="form-group">
-                <label for="src_addr">{{ form.src_addr.label }}</label>
-                <input class="form-control" type="text" id="src_addr" name="src_addr" value="{{ form.src_addr.value }}">
-                <small class="text-muted">{{ form.src_addr.help_text }}</small>
-            </div>
-            <div class="form-group">
-                <label for="dst_addr">{{ form.dst_addr.label }}</label>
-                <input class="form-control" type="text" id="dst_addr" name="dst_addr" value="{{ form.dst_addr.value }}">
-                <small class="text-muted">{{ form.dst_addr.help_text }}</small>
-            </div>
-            <div class="form-group">
-                <label for="text">{{ form.text.label }}</label>
-                <textarea class="form-control" id="text" name="text" rows="4">{{ form.text.value }}</textarea>
-                <small class="text-muted">{{ form.text.help_text }}</small>
-            </div>
-            <button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane"></i> Send SMS</button>
-        </form>
+        </section>
     </div>
 </div>
 {% endblock content %}
 {% block extrajs %}
-<script>
-var main_trans = Object.assign({}, global_trans, {defaultCredentials: "{% trans 'Default (environment credentials)' %}", noPassword: "{% trans 'created outside the panel, password unknown' %}"});
-</script>
 <script src="{% static 'web/content/send_message.js' %}"></script>
 {% endblock extrajs %}

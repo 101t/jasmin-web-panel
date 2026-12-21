@@ -1,6 +1,7 @@
 {% load static i18n %}
 <!DOCTYPE html>
-<html lang="en">
+{% get_current_language as CURRENT_LANGUAGE %}
+<html lang="{{ CURRENT_LANGUAGE }}">
 <head>
 	<meta charset="utf-8" />
 	<title>{% block title %}{% trans "Home" %}{% endblock title %}</title>
@@ -11,47 +12,51 @@
     <link rel="icon" type="image/x-icon" href="{% static 'assets/img/favicon.ico' %}" sizes="32x32">
 	{% include "web/includes/theme_init.html" %}
 	<link rel="stylesheet" type="text/css" href="{% static 'assets/css/base.css' %}">
+	<link rel="stylesheet" href="{% static 'assets/css/panel.css' %}">
 	{% block extracss %}{% endblock extracss %}
 </head>
 <body id="page-top">
+<a class="sr-only sr-only-focusable panel-skip" href="#panel-content">{% trans "Skip to content" %}</a>
 <div id="wrapper">
     {% include "web/includes/sidebar.html" %}
     <div id="content-wrapper" class="d-flex flex-column">
         <div id="content">
             {% include "web/includes/topbar.html" %}
-            <div class="container-fluid">
+            <main class="container-fluid" id="panel-content" tabindex="-1">
 				{% block content %}{% endblock content %}
-            </div>
+            </main>
         </div>
         {% include 'web/includes/footer.html' %}
     </div>
 </div>
-<div class="modal fade" id="quick_display_modal" role="dialog">
+{% include "web/includes/page_search.html" %}
+<div class="modal fade" id="quick_display_modal" tabindex="-1" role="dialog" aria-labelledby="quick-display-title">
     <div class="modal-dialog" style="max-width:80%;">
         <div class="modal-content" style="height:90vh;">
             <div class="modal-header">
-                <h4 class="modal-title">{% trans "Show Details" %}</h4>
-                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <h4 class="modal-title" id="quick-display-title">{% trans "Show Details" %}</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="{% trans 'Close' %}">&times;</button>
             </div>
             <div class="modal-body">
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-default" data-dismiss="modal">{% trans "Close" %}</button>
             </div>
         </div>
     </div>
 </div>
-<a class="scroll-to-top rounded" href="#page-top"><i class="fas fa-angle-up"></i></a>
+<a class="scroll-to-top rounded" href="#page-top" aria-label="{% trans 'Back to top' %}"><i class="fas fa-angle-up"></i></a>
 <script src="{% static 'assets/vendor/jquery/jquery.min.js' %}"></script>
 <script src="{% static 'assets/vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'assets/vendor/jquery-easing/jquery.easing.min.js' %}"></script>
 <script src="{% static 'assets/vendor/jquery-validation/jquery.validate.min.js' %}"></script>
 <script src="{% static 'assets/vendor/jquery-validation/additional-methods.min.js' %}"></script>
-{% get_current_language as CURRENT_LANGUAGE %}{% if CURRENT_LANGUAGE == 'tr' %}<script src="{% static 'assets/vendor/jquery-validation/localization/messages_tr.min.js' %}"></script>{% endif %}
+{% if CURRENT_LANGUAGE == 'tr' %}<script src="{% static 'assets/vendor/jquery-validation/localization/messages_tr.min.js' %}"></script>{% endif %}
 <script src="{% static 'assets/vendor/toastr/toastr.min.js' %}"></script>
 <script src="{% static 'assets/vendor/sweetalert/sweetalert.min.js' %}"></script>
 <script src="{% static 'assets/js/sb-admin-2.min.js' %}"></script>
 <script type="text/javascript" src="{% static 'web/global.js' %}"></script>
+<script src="{% static 'web/workspace.js' %}" defer></script>
 <script>
 var global_trans = {
     areyousuretodelete: "{% trans 'Are you sure to delete?' %}",

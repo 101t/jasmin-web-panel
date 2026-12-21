@@ -55,8 +55,7 @@ The wizard asks two questions (Docker or native, and your domain), generates str
 
 ```bash
 git clone https://github.com/101t/jasmin-web-panel.git && cd jasmin-web-panel
-cp sample.env .env          # set SECRET_KEY and FIELD_ENCRYPTION_KEY, change the default passwords
-docker compose up -d
+make up                     # creates .env with new secret keys and starts everything
 ```
 
 Open **http://localhost:8999** and sign in with `admin` / `secret`, then **change the password right away**.

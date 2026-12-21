@@ -1,0 +1,62 @@
+{% extends "web/base.html" %}
+{% load i18n %}
+{% block title %}{{ snapshot.name }} · {% trans "Config Snapshots" %}{% endblock title %}
+{% block content %}
+<a href="{% url 'web:snapshot_list' %}" class="btn btn-light btn-sm mb-3"><i class="fas fa-arrow-left mr-1" aria-hidden="true"></i>{% trans "Config Snapshots" %}</a>
+<div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+    <h1 class="h3 text-gray-800 mb-1 text-break">{{ snapshot.name }}</h1>
+    <div>
+        {% if perms.core.change_configsnapshot and not read_only %}
+        <a href="{% url 'web:snapshot_edit' snapshot.pk %}" class="btn btn-secondary btn-sm my-1">{% trans "Edit note" %}</a>
+        {% endif %}
+        {% if perms.core.delete_configsnapshot and not read_only %}
+        <a href="?confirm=delete" class="btn btn-outline-danger btn-sm my-1">{% trans "Delete snapshot" %}</a>
+        {% endif %}
+    </div>
+</div>
+{% include "web/includes/message.html" %}
+<section class="card shadow mb-4" aria-labelledby="snapshot-details">
+    <div class="card-header py-3"><h2 class="h6 m-0 font-weight-bold text-primary" id="snapshot-details">{% trans "Snapshot details" %}</h2></div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">{% trans "Note" %}</dt><dd class="col-sm-9">{{ snapshot.note|default:"—" }}</dd>
+            <dt class="col-sm-3">{% trans "Created by" %}</dt><dd class="col-sm-9">{{ snapshot.created_by.username|default:"—" }}</dd>
+            <dt class="col-sm-3">{% trans "Created at" %}</dt><dd class="col-sm-9">{{ snapshot.created }}</dd>
+        </dl>
+    </div>
+</section>
+<section class="card shadow mb-4" aria-labelledby="snapshot-previous">
+    <div class="card-header py-3"><h2 class="h6 m-0 font-weight-bold text-primary" id="snapshot-previous">{% trans "Changes since the previous snapshot" %}</h2></div>
+    <div class="card-body">
+        {% if previous %}
+        <p class="small"><a href="{% url 'web:snapshot_detail' previous.pk %}">{{ previous.name }}</a></p>
+        {% if previous_diff %}<pre class="panel-diff border rounded p-3 mb-0">{{ previous_diff }}</pre>{% else %}<p class="mb-0">{% trans "No changes." %}</p>{% endif %}
+        {% else %}
+        <p class="text-muted mb-0">{% trans "This is the first snapshot." %}</p>
+        {% endif %}
+    </div>
+</section>
+<section class="card shadow mb-4" id="live-comparison" aria-labelledby="snapshot-live">
+    <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between">
+        <h2 class="h6 m-0 font-weight-bold text-primary" id="snapshot-live">{% trans "What restoring would change" %}</h2>
+        <a class="btn btn-secondary btn-sm my-1" href="?compare=live#live-comparison">{% trans "Compare with live configuration" %}</a>
+    </div>
+    {% if live_error %}
+    <div class="card-body"><p class="alert alert-danger mb-0" role="alert">{{ live_error }}</p></div>
+    {% elif live_compared %}
+    <div class="card-body">
+        {% if live_diff %}<pre class="panel-diff border rounded p-3 mb-0">{{ live_diff }}</pre>{% else %}<p class="mb-0">{% trans "No changes." %}</p>{% endif %}
+    </div>
+    {% endif %}
+</section>
+{% if perms.core.change_configsnapshot and not read_only %}
+<details class="card shadow mb-4">
+    <summary class="card-header text-danger">{% trans "Restore snapshot" %}</summary>
+    <form class="card-body" method="post" action="{% url 'web:snapshot_detail' snapshot.pk %}">
+        {% csrf_token %}
+        <p>{% trans "Restoring replaces the current gateway configuration, including user balances and SMS counts. A snapshot of the current configuration is saved first." %}</p>
+        <button type="submit" class="btn btn-danger btn-sm" name="action" value="restore">{% trans "Confirm restore" %}</button>
+    </form>
+</details>
+{% endif %}
+{% endblock content %}
